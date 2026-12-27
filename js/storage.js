@@ -7,15 +7,20 @@
 
 import { createInitialState } from "./data.js";
 
-const STORAGE_KEY = "skillswap_app_state_v1";
+const STORAGE_KEY = "skillswap_app_state_v2";
+const LEGACY_STORAGE_KEY = "skillswap_app_state_v1";
 
 /**
  * Loads persisted state from LocalStorage.
- * If nothing is stored yet or the JSON is corrupted, safely initializes fresh
- * demo data and saves it immediately.
+ * Automatically clears the older v1 key so browsers never keep stale demo data.
  */
 export function loadState() {
   try {
+    // Clean up legacy v1 cache once so GitHub Pages visitors switch immediately
+    if (window.localStorage.getItem(LEGACY_STORAGE_KEY) !== null) {
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+    }
+
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       const initial = createInitialState();
@@ -25,12 +30,9 @@ export function loadState() {
 
     const parsed = JSON.parse(raw);
 
-    // Refresh legacy v1 demo data (previously seeded with stu-atharva)
-    // so returning browsers immediately display Shubham Sir's profile.
     if (
       !parsed ||
       parsed.version !== 2 ||
-      parsed.currentUserId === "stu-atharva" ||
       !Array.isArray(parsed.students) ||
       !parsed.currentUserId ||
       !Array.isArray(parsed.requests) ||

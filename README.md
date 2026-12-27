@@ -78,7 +78,7 @@ Then open `http://localhost:3000`.
 ## 9. How LocalStorage Is Used
 All application state is serialized as JSON under a single key:
 ```text
-skillswap_app_state_v1
+skillswap_app_state_v2
 ```
 Stored records include:
 - Student profiles (including edits made to Shubham Sir's profile and skills)

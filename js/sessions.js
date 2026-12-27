@@ -35,13 +35,23 @@ export function openScheduleSessionModal(state, currentUser, requestId, onSave) 
   if (!partner) return;
 
   const today = getTodayISO();
+  const sharedSlots = (currentUser.availability || []).filter((slot) =>
+    (partner.availability || []).includes(slot)
+  );
+  const DURATION_OPTIONS = [30, 45, 60, 90];
 
   openModal(
     `Schedule Session with ${partner.name}`,
     `
-      <p style="font-size: 0.9rem; color: var(--color-text-secondary); margin-bottom: 18px;">
+      <p style="font-size: 0.9rem; color: var(--color-text-secondary); margin-bottom: 14px;">
         Exchange: <strong>${escapeHtml(req.offeredSkill)}</strong> ↔ <strong>${escapeHtml(req.requestedSkill)}</strong>
       </p>
+
+      ${
+        sharedSlots.length > 0
+          ? `<div class="availability-hint">Shared availability: ${escapeHtml(sharedSlots.join(" · "))}</div>`
+          : ""
+      }
 
       <form id="schedule-session-form" novalidate>
         <div class="form-grid">
@@ -58,13 +68,20 @@ export function openScheduleSessionModal(state, currentUser, requestId, onSave) 
           </div>
 
           <div class="form-group">
+            <label class="form-label" for="ses-duration">Duration</label>
+            <select id="ses-duration" class="form-control">
+              ${DURATION_OPTIONS.map((mins) => `<option value="${mins}" ${mins === 60 ? "selected" : ""}>${mins} minutes</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-group">
             <label class="form-label" for="ses-mode">Session mode</label>
             <select id="ses-mode" class="form-control">
               ${LEARNING_MODES.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}
             </select>
           </div>
 
-          <div class="form-group">
+          <div class="form-group full-width">
             <label class="form-label" for="ses-role">Your primary role in this session</label>
             <select id="ses-role" class="form-control">
               <option value="teacher">Teaching ${escapeHtml(req.senderId === currentUser.id ? req.offeredSkill : req.requestedSkill)} (+10 credits)</option>
@@ -93,6 +110,7 @@ export function openScheduleSessionModal(state, currentUser, requestId, onSave) 
     event.preventDefault();
     const date = document.getElementById("ses-date").value;
     const time = document.getElementById("ses-time").value;
+    const duration = Number(document.getElementById("ses-duration").value) || 60;
     const mode = document.getElementById("ses-mode").value;
     const role = document.getElementById("ses-role").value;
     const notes = document.getElementById("ses-notes").value.trim();
@@ -129,10 +147,198 @@ export function openScheduleSessionModal(state, currentUser, requestId, onSave) 
       skillLearned: role === "teacher" ? (req.senderId === currentUser.id ? req.requestedSkill : req.offeredSkill) : (req.senderId === currentUser.id ? req.offeredSkill : req.requestedSkill),
       date,
       time,
+      duration,
       mode,
       notes: notes || "Bring notes and practice exercises."
     });
   });
+}
+
+/**
+ * Opens a modal to reschedule an existing upcoming session.
+ */
+export function openRescheduleSessionModal(state, sessionId, onSave) {
+  const session = state.sessions.find((s) => s.id === sessionId);
+  if (!session || session.status !== "Upcoming") return;
+  const partner = state.students.find((s) => s.id === session.partnerId);
+  const today = getTodayISO();
+  const DURATION_OPTIONS = [30, 45, 60, 90];
+
+  openModal(
+    `Reschedule Session with ${partner ? partner.name : "Peer"}`,
+    `
+      <p style="font-size: 0.9rem; color: var(--color-text-secondary); margin-bottom: 16px;">
+        Skill focus: <strong>${escapeHtml(session.skillTaught)}</strong>
+      </p>
+
+      <form id="reschedule-session-form" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="res-date">New date</label>
+            <input type="date" id="res-date" class="form-control" min="${today}" value="${escapeHtml(session.date >= today ? session.date : today)}" />
+            <span class="form-error" id="res-date-error" hidden></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="res-time">New start time</label>
+            <input type="time" id="res-time" class="form-control" value="${escapeHtml(session.time || "18:00")}" />
+            <span class="form-error" id="res-time-error" hidden></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="res-duration">Duration</label>
+            <select id="res-duration" class="form-control">
+              ${DURATION_OPTIONS.map((mins) => `<option value="${mins}" ${(session.duration || 60) === mins ? "selected" : ""}>${mins} minutes</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="res-mode">Session mode</label>
+            <select id="res-mode" class="form-control">
+              ${LEARNING_MODES.map((m) => `<option value="${escapeHtml(m)}" ${session.mode === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label" for="res-notes">Updated agenda or location notes</label>
+            <textarea id="res-notes" class="form-control">${escapeHtml(session.notes || "")}</textarea>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-action="close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    `
+  );
+
+  const form = document.getElementById("reschedule-session-form");
+  if (!form) return;
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const date = document.getElementById("res-date").value;
+    const time = document.getElementById("res-time").value;
+    const duration = Number(document.getElementById("res-duration").value) || 60;
+    const mode = document.getElementById("res-mode").value;
+    const notes = document.getElementById("res-notes").value.trim();
+
+    const dateErr = document.getElementById("res-date-error");
+    const timeErr = document.getElementById("res-time-error");
+
+    let valid = true;
+    if (!date || date < today) {
+      dateErr.textContent = "Please choose today or a future date.";
+      dateErr.hidden = false;
+      valid = false;
+    } else {
+      dateErr.hidden = true;
+    }
+
+    if (!time) {
+      timeErr.textContent = "Please choose a start time.";
+      timeErr.hidden = false;
+      valid = false;
+    } else {
+      timeErr.hidden = true;
+    }
+
+    if (!valid) return;
+
+    closeModal();
+    onSave(sessionId, {
+      date,
+      time,
+      duration,
+      mode,
+      notes: notes || "Bring notes and practice exercises."
+    });
+  });
+}
+
+/**
+ * Updates an upcoming session's schedule and logs a notification.
+ */
+export function rescheduleSession(state, sessionId, updates) {
+  const session = state.sessions.find((s) => s.id === sessionId);
+  if (!session) return false;
+  Object.assign(session, updates);
+  const partner = state.students.find((s) => s.id === session.partnerId);
+  pushNotification(
+    state,
+    `Rescheduled session with ${partner ? partner.name : "peer"} to ${formatShortDate(updates.date)} at ${formatTime(updates.time)}.`,
+    "sessions"
+  );
+  showToast("Session rescheduled.", "success");
+  return true;
+}
+
+/**
+ * Removes an upcoming session so the accepted request can be rebooked later.
+ */
+export function cancelSession(state, sessionId) {
+  const idx = state.sessions.findIndex((s) => s.id === sessionId);
+  if (idx === -1) return false;
+  const session = state.sessions[idx];
+  const partner = state.students.find((s) => s.id === session.partnerId);
+  state.sessions.splice(idx, 1);
+  pushNotification(
+    state,
+    `Cancelled upcoming session (${session.skillTaught}) with ${partner ? partner.name : "peer"}. You can rebook it from Ready to Schedule.`,
+    "sessions"
+  );
+  showToast("Session cancelled. Request is ready to reschedule.");
+  return true;
+}
+
+/**
+ * Generates and downloads a standard .ics calendar invite purely on the client.
+ */
+export function downloadSessionCalendarICS(state, sessionId) {
+  const session = state.sessions.find((s) => s.id === sessionId);
+  if (!session) return false;
+  const partner = state.students.find((s) => s.id === session.partnerId);
+  const durationMins = Number(session.duration) || 60;
+
+  const [y, m, d] = (session.date || getTodayISO()).split("-").map(Number);
+  const [hh, mm] = (session.time || "18:00").split(":").map(Number);
+  const start = new Date(y, m - 1, d, hh, mm, 0);
+  const end = new Date(start.getTime() + durationMins * 60000);
+
+  const fmtICS = (dt) => {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
+  };
+
+  const escapeICS = (val) => String(val || "").replace(/[\n\r]+/g, " ").replace(/([,;\\])/g, "\\$1");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//SkillSwap//Session Scheduler//EN",
+    "BEGIN:VEVENT",
+    `UID:${session.id}@skillswap`,
+    `DTSTAMP:${fmtICS(new Date())}`,
+    `DTSTART:${fmtICS(start)}`,
+    `DTEND:${fmtICS(end)}`,
+    `SUMMARY:${escapeICS(`SkillSwap: ${session.skillTaught} with ${partner ? partner.name : "Peer"}`)}`,
+    `DESCRIPTION:${escapeICS(session.notes || "SkillSwap peer exchange session.")}`,
+    `LOCATION:${escapeICS(session.mode || "Campus / Online")}`,
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].join("\r\n");
+
+  const blob = new Blob([lines], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `skillswap-${session.id}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast("Calendar invite (.ics) downloaded.", "success");
+  return true;
 }
 
 /**
@@ -347,7 +553,7 @@ export function renderSessionsView(state, currentUser, activeTab = "upcoming") {
             <div class="meta-inline">
               <span class="badge badge-blue">${escapeHtml(ses.skillTaught)}</span>
               <span class="meta-sep">·</span>
-              <span class="tabular-nums">${escapeHtml(formatShortDate(ses.date))} at ${escapeHtml(formatTime(ses.time))}</span>
+              <span class="tabular-nums">${escapeHtml(formatShortDate(ses.date))} at ${escapeHtml(formatTime(ses.time))} · ${Number(ses.duration) || 60} min</span>
             </div>
             <p style="font-size: 0.84rem; color: var(--color-text-secondary); line-height: 1.5;">
               ${escapeHtml(ses.notes)}
@@ -367,13 +573,20 @@ export function renderSessionsView(state, currentUser, activeTab = "upcoming") {
               }
             </span>
 
-            ${
-              ses.status === "Upcoming"
-                ? `<button type="button" class="btn btn-success btn-sm" data-action="complete-session" data-session-id="${escapeHtml(ses.id)}">Mark Completed</button>`
-                : !ses.reviewed
-                  ? `<button type="button" class="btn btn-secondary btn-sm" data-action="open-review" data-session-id="${escapeHtml(ses.id)}">Leave Review</button>`
-                  : `<button type="button" class="btn btn-ghost btn-sm" data-action="view-profile" data-student-id="${escapeHtml(ses.partnerId)}">View Partner</button>`
-            }
+            <div class="session-footer-actions">
+              ${
+                ses.status === "Upcoming"
+                  ? `
+                    <button type="button" class="btn btn-subtle btn-sm" data-action="download-ics" data-session-id="${escapeHtml(ses.id)}" title="Download .ics calendar invite">Add to Calendar</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="reschedule-session" data-session-id="${escapeHtml(ses.id)}">Reschedule</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-action="cancel-session" data-session-id="${escapeHtml(ses.id)}">Cancel</button>
+                    <button type="button" class="btn btn-success btn-sm" data-action="complete-session" data-session-id="${escapeHtml(ses.id)}">Mark Completed</button>
+                  `
+                  : !ses.reviewed
+                    ? `<button type="button" class="btn btn-secondary btn-sm" data-action="open-review" data-session-id="${escapeHtml(ses.id)}">Leave Review</button>`
+                    : `<button type="button" class="btn btn-ghost btn-sm" data-action="view-profile" data-student-id="${escapeHtml(ses.partnerId)}">View Partner</button>`
+              }
+            </div>
           </div>
         </article>
       `;

@@ -477,7 +477,10 @@ export function renderProfileView(state, currentUser, studentId) {
           <div class="profile-hero-card">
             ${renderAvatar(student, "xl")}
             <div style="flex: 1; min-width: 0;">
-              <h2 class="profile-hero-name">${escapeHtml(student.name)}</h2>
+              <div class="name-with-badge">
+                <h2 class="profile-hero-name">${escapeHtml(student.name)}</h2>
+                ${student.isMentor ? `<span class="badge badge-blue">${escapeHtml(student.roleLabel || "Mentor")}</span>` : ""}
+              </div>
               <p class="meta-inline">
                 <span>${escapeHtml(student.course)}</span>
                 <span class="meta-sep">·</span>

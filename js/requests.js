@@ -47,6 +47,17 @@ export function openSendRequestModal(state, currentUser, targetStudentId, onSubm
   const defaultOffered = match.youCanTeachThem[0] || currentUser.skillsTeach[0] || "";
   const defaultRequested = match.theyCanTeachYou[0] || receiver.skillsTeach[0] || "";
   const affordable = canAfford(currentUser, CREDIT_RULES.REQUEST_LEARNING_COST);
+  const MAX_MESSAGE_LEN = 240;
+
+  const hasDuplicatePending = (offered, requested) =>
+    state.requests.some(
+      (r) =>
+        r.senderId === currentUser.id &&
+        r.receiverId === receiver.id &&
+        r.status === "Pending" &&
+        r.offeredSkill === offered &&
+        r.requestedSkill === requested
+    );
 
   const offeredOptions = currentUser.skillsTeach
     .map(
@@ -63,10 +74,13 @@ export function openSendRequestModal(state, currentUser, targetStudentId, onSubm
   openModal(
     `Send Exchange Request to ${receiver.name}`,
     `
-      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
         ${renderAvatar(receiver, "md")}
         <div>
-          <strong>${escapeHtml(receiver.name)}</strong>
+          <div class="name-with-badge">
+            <strong>${escapeHtml(receiver.name)}</strong>
+            ${receiver.isMentor ? `<span class="badge badge-blue">${escapeHtml(receiver.roleLabel || "Mentor")}</span>` : ""}
+          </div>
           <div class="meta-inline">
             <span>${escapeHtml(receiver.course)}</span>
             <span class="meta-sep">·</span>
@@ -75,16 +89,32 @@ export function openSendRequestModal(state, currentUser, targetStudentId, onSubm
         </div>
       </div>
 
+      <div class="swap-preview-box" aria-live="polite">
+        <div class="swap-preview-col">
+          <span class="swap-preview-label">You teach</span>
+          <span class="swap-preview-skill" id="swap-preview-offered">${escapeHtml(defaultOffered || "—")}</span>
+        </div>
+        <span class="swap-preview-arrow" aria-hidden="true">⇄</span>
+        <div class="swap-preview-col">
+          <span class="swap-preview-label">You learn</span>
+          <span class="swap-preview-skill" id="swap-preview-requested">${escapeHtml(defaultRequested || "—")}</span>
+        </div>
+      </div>
+
+      <p class="form-error" id="req-duplicate-warning" style="margin-bottom: 14px; padding: 10px 12px; background: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-sm);" hidden>
+        You already have a pending request to ${escapeHtml(receiver.name)} for this exact skill pair.
+      </p>
+
       ${
         !affordable
           ? `
-            <p class="form-error" style="margin-bottom: 14px; padding: 10px 12px; background: var(--color-danger-bg); border-radius: var(--radius-md);">
+            <p class="form-error" style="margin-bottom: 14px; padding: 10px 12px; background: var(--color-danger-bg); border-radius: var(--radius-sm);">
               You need ${CREDIT_RULES.REQUEST_LEARNING_COST} credits to send a request (current balance: ${currentUser.credits}). Complete a teaching session to earn +10 credits.
             </p>
           `
           : `
             <p style="font-size: 0.85rem; color: var(--color-text-secondary); margin-bottom: 16px;">
-              Sending this request reserves <strong>${CREDIT_RULES.REQUEST_LEARNING_COST} credits</strong> from your balance of <strong class="tabular-nums">${currentUser.credits}</strong> credits.
+              Sending this request reserves <strong>${CREDIT_RULES.REQUEST_LEARNING_COST} credits</strong> from your balance of <strong class="tabular-nums">${currentUser.credits}</strong> credits (refunded if cancelled).
             </p>
           `
       }
@@ -110,15 +140,24 @@ export function openSendRequestModal(state, currentUser, targetStudentId, onSubm
             <textarea
               id="req-message"
               class="form-control"
+              maxlength="${MAX_MESSAGE_LEN}"
               placeholder="Suggest what you would like to focus on during the session..."
             ></textarea>
-            <span class="form-error" id="req-message-error" hidden></span>
+            <div class="quick-templates" aria-label="Quick message templates">
+              <button type="button" class="template-chip" data-template="intro">Intro session</button>
+              <button type="button" class="template-chip" data-template="project">Project review</button>
+              <button type="button" class="template-chip" data-template="weekend">Weekend slot</button>
+            </div>
+            <div class="field-meta-row">
+              <span class="form-error" id="req-message-error" hidden></span>
+              <span class="char-counter tabular-nums" id="req-char-counter">0 / ${MAX_MESSAGE_LEN}</span>
+            </div>
           </div>
         </div>
 
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" data-action="close-modal">Cancel</button>
-          <button type="submit" class="btn btn-primary" ${!affordable ? "disabled" : ""}>
+          <button type="submit" class="btn btn-primary" id="req-submit-btn" ${!affordable ? "disabled" : ""}>
             Send Request (−${CREDIT_RULES.REQUEST_LEARNING_COST} credits)
           </button>
         </div>
@@ -129,16 +168,66 @@ export function openSendRequestModal(state, currentUser, targetStudentId, onSubm
   const form = document.getElementById("send-request-form");
   if (!form) return;
 
+  const offeredEl = document.getElementById("req-offered");
+  const requestedEl = document.getElementById("req-requested");
+  const previewOffered = document.getElementById("swap-preview-offered");
+  const previewRequested = document.getElementById("swap-preview-requested");
+  const duplicateEl = document.getElementById("req-duplicate-warning");
+  const submitBtn = document.getElementById("req-submit-btn");
+  const messageEl = document.getElementById("req-message");
+  const charCounter = document.getElementById("req-char-counter");
+  const errorEl = document.getElementById("req-message-error");
+
+  const syncPreviewAndDuplicate = () => {
+    const offered = offeredEl.value;
+    const requested = requestedEl.value;
+    if (previewOffered) previewOffered.textContent = offered || "—";
+    if (previewRequested) previewRequested.textContent = requested || "—";
+    const isDuplicate = hasDuplicatePending(offered, requested);
+    if (duplicateEl) duplicateEl.hidden = !isDuplicate;
+    if (submitBtn) submitBtn.disabled = !affordable || isDuplicate;
+  };
+
+  const syncCounter = () => {
+    if (charCounter) charCounter.textContent = `${messageEl.value.length} / ${MAX_MESSAGE_LEN}`;
+    if (messageEl.value.trim().length >= 10 && errorEl) errorEl.hidden = true;
+  };
+
+  offeredEl.addEventListener("change", syncPreviewAndDuplicate);
+  requestedEl.addEventListener("change", syncPreviewAndDuplicate);
+  messageEl.addEventListener("input", syncCounter);
+
+  form.querySelectorAll(".template-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const offered = offeredEl.value;
+      const requested = requestedEl.value;
+      const templates = {
+        intro: `Hi ${receiver.name}! I'd love to start with a 60-minute swap — I can walk you through ${offered} fundamentals in exchange for ${requested} basics.`,
+        project: `Hi ${receiver.name}! Could we review a small project together? I can help with ${offered} while learning practical ${requested} tips.`,
+        weekend: `Hi ${receiver.name}! Are you free for a ${match.sharedAvailability[0] || "weekend"} session? Happy to trade ${offered} guidance for ${requested}.`
+      };
+      messageEl.value = (templates[chip.dataset.template] || "").slice(0, MAX_MESSAGE_LEN);
+      syncCounter();
+      messageEl.focus();
+    });
+  });
+
+  syncPreviewAndDuplicate();
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const offeredSkill = document.getElementById("req-offered").value;
-    const requestedSkill = document.getElementById("req-requested").value;
-    const message = document.getElementById("req-message").value.trim();
-    const errorEl = document.getElementById("req-message-error");
+    const offeredSkill = offeredEl.value;
+    const requestedSkill = requestedEl.value;
+    const message = messageEl.value.trim();
 
     if (!offeredSkill || !requestedSkill) {
       errorEl.textContent = "Please choose both a skill to teach and a skill to learn.";
       errorEl.hidden = false;
+      return;
+    }
+
+    if (hasDuplicatePending(offeredSkill, requestedSkill)) {
+      syncPreviewAndDuplicate();
       return;
     }
 
@@ -232,10 +321,15 @@ export function updateRequestStatus(state, currentUser, requestId, newStatus) {
 /**
  * Renders the Exchange Requests page with Incoming & Outgoing tabs.
  */
-export function renderRequestsView(state, currentUser, activeTab = "incoming") {
+export function renderRequestsView(state, currentUser, activeTab = "incoming", statusFilter = "all") {
   const incoming = state.requests.filter((r) => r.receiverId === currentUser.id);
   const outgoing = state.requests.filter((r) => r.senderId === currentUser.id);
-  const list = activeTab === "outgoing" ? outgoing : incoming;
+  const directionalList = activeTab === "outgoing" ? outgoing : incoming;
+
+  const list =
+    statusFilter === "all"
+      ? directionalList
+      : directionalList.filter((r) => r.status.toLowerCase() === statusFilter);
 
   const statusBadgeClass = (status) => {
     switch (status.toLowerCase()) {
@@ -321,22 +415,52 @@ export function renderRequestsView(state, currentUser, activeTab = "incoming") {
       </div>
     </div>
 
-    <div class="segmented-tabs" role="tablist" aria-label="Request direction">
-      <button type="button" class="tab-btn ${activeTab === "incoming" ? "is-active" : ""}" data-action="requests-tab" data-tab="incoming">
-        Incoming (${incoming.length})
-      </button>
-      <button type="button" class="tab-btn ${activeTab === "outgoing" ? "is-active" : ""}" data-action="requests-tab" data-tab="outgoing">
-        Outgoing (${outgoing.length})
-      </button>
+    <div class="requests-toolbar">
+      <div class="segmented-tabs" role="tablist" aria-label="Request direction">
+        <button type="button" class="tab-btn ${activeTab === "incoming" ? "is-active" : ""}" data-action="requests-tab" data-tab="incoming">
+          Incoming (${incoming.length})
+        </button>
+        <button type="button" class="tab-btn ${activeTab === "outgoing" ? "is-active" : ""}" data-action="requests-tab" data-tab="outgoing">
+          Outgoing (${outgoing.length})
+        </button>
+      </div>
+
+      <div class="status-filter-bar" aria-label="Filter requests by status">
+        ${[
+          { key: "all", label: "All" },
+          { key: "pending", label: "Pending" },
+          { key: "accepted", label: "Accepted" },
+          { key: "completed", label: "Completed" }
+        ]
+          .map(
+            (chip) => `
+              <button
+                type="button"
+                class="filter-chip ${statusFilter === chip.key ? "is-active" : ""}"
+                data-action="requests-status"
+                data-status="${chip.key}"
+              >
+                ${chip.label}
+              </button>
+            `
+          )
+          .join("")}
+      </div>
     </div>
 
     ${
       list.length === 0
         ? createEmptyState(
-            activeTab === "incoming" ? "No incoming requests yet" : "No outgoing requests yet",
-            activeTab === "incoming"
-              ? "When fellow students invite you to exchange skills, they will appear here."
-              : "Browse compatible students and send your first exchange request.",
+            statusFilter === "all"
+              ? activeTab === "incoming"
+                ? "No incoming requests yet"
+                : "No outgoing requests yet"
+              : `No ${statusFilter} requests`,
+            statusFilter === "all"
+              ? activeTab === "incoming"
+                ? "When fellow students invite you to exchange skills, they will appear here."
+                : "Browse compatible students and send your first exchange request."
+              : "Switch status filters or explore new students to start another exchange.",
             "Explore Students",
             "explore"
           )

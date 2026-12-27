@@ -28,11 +28,15 @@ import {
   updateRequestStatus
 } from "./requests.js";
 import {
+  cancelSession,
   completeSession,
   createSession,
+  downloadSessionCalendarICS,
+  openRescheduleSessionModal,
   openReviewModal,
   openScheduleSessionModal,
-  renderSessionsView
+  renderSessionsView,
+  rescheduleSession
 } from "./sessions.js";
 import {
   calculateProfileCompletion,
@@ -57,6 +61,7 @@ const uiState = {
   selectedStudentId: null,
   matchFilter: "all",
   requestsTab: "incoming",
+  requestsStatusFilter: "all",
   sessionsTab: "upcoming",
   exploreFilters: {
     search: "",
@@ -112,8 +117,11 @@ function updateShellIndicators() {
   const menuHeader = document.getElementById("profile-menu-header");
   if (menuHeader) {
     menuHeader.innerHTML = `
-      <div style="font-weight: 700; font-size: 0.9rem; color: var(--color-text);">${escapeHtml(user.name)}</div>
-      <div style="font-size: 0.78rem; color: var(--color-text-secondary);">${escapeHtml(user.course)} · ${user.credits} credits</div>
+      <div class="name-with-badge">
+        <span style="font-weight: 700; font-size: 0.9rem; color: var(--color-text);">${escapeHtml(user.name)}</span>
+        ${user.isMentor ? `<span class="badge badge-blue">${escapeHtml(user.roleLabel || "Mentor")}</span>` : ""}
+      </div>
+      <div style="font-size: 0.78rem; color: var(--color-text-secondary); margin-top: 2px;">${escapeHtml(user.course)} · ${user.credits} credits</div>
     `;
   }
 
@@ -360,7 +368,10 @@ function renderDashboardView() {
       <div class="welcome-identity">
         ${renderAvatar(user, "lg")}
         <div>
-          <h1 class="welcome-title">Hi ${escapeHtml(user.name.replace(/\s+sir$/i, ""))}</h1>
+          <div class="name-with-badge">
+            <h1 class="welcome-title">Hi ${escapeHtml(user.name.replace(/\s+sir$/i, ""))}</h1>
+            ${user.isMentor ? `<span class="badge badge-blue">${escapeHtml(user.roleLabel || "Mentor")}</span>` : ""}
+          </div>
           <p class="welcome-meta">${escapeHtml(user.course)} · ${escapeHtml(user.year)} · ${escapeHtml(user.learningMode)}</p>
         </div>
       </div>
@@ -589,7 +600,7 @@ function renderWorkspaceContent() {
       container.innerHTML = renderMatchesView(appState, user, uiState.matchFilter);
       break;
     case "requests":
-      container.innerHTML = renderRequestsView(appState, user, uiState.requestsTab);
+      container.innerHTML = renderRequestsView(appState, user, uiState.requestsTab, uiState.requestsStatusFilter);
       break;
     case "sessions":
       container.innerHTML = renderSessionsView(appState, user, uiState.sessionsTab);
@@ -843,6 +854,12 @@ function handleGlobalClick(event) {
 
     case "requests-tab":
       uiState.requestsTab = actionEl.dataset.tab || "incoming";
+      uiState.requestsStatusFilter = "all";
+      renderWorkspaceContent();
+      break;
+
+    case "requests-status":
+      uiState.requestsStatusFilter = actionEl.dataset.status || "all";
       renderWorkspaceContent();
       break;
 
@@ -921,6 +938,34 @@ function handleGlobalClick(event) {
       });
       break;
 
+    case "reschedule-session":
+      openRescheduleSessionModal(appState, actionEl.dataset.sessionId, (sessionId, updates) => {
+        if (rescheduleSession(appState, sessionId, updates)) {
+          commitState();
+          renderWorkspaceContent();
+        }
+      });
+      break;
+
+    case "cancel-session":
+      openConfirmModal({
+        title: "Cancel this scheduled session?",
+        message: "This removes the session from your calendar. The accepted request will move back to Ready to Schedule so you can pick another time.",
+        confirmLabel: "Cancel Session",
+        isDanger: true,
+        onConfirm: () => {
+          if (cancelSession(appState, actionEl.dataset.sessionId)) {
+            commitState();
+            renderWorkspaceContent();
+          }
+        }
+      });
+      break;
+
+    case "download-ics":
+      downloadSessionCalendarICS(appState, actionEl.dataset.sessionId);
+      break;
+
     case "complete-session":
       openConfirmModal({
         title: "Mark session as completed?",
@@ -971,6 +1016,7 @@ function handleGlobalClick(event) {
           uiState.exploreFilters = { search: "", offered: "", wanted: "", category: "", sort: "compatibility" };
           uiState.matchFilter = "all";
           uiState.requestsTab = "incoming";
+          uiState.requestsStatusFilter = "all";
           uiState.sessionsTab = "upcoming";
           updateShellIndicators();
           renderLandingPage();
