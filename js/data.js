@@ -114,30 +114,30 @@ export const BADGE_DEFINITIONS = [
 export function createInitialState() {
   const students = [
     {
-      id: "stu-atharva",
-      name: "Atharva",
-      course: "B.Tech Computer Science",
-      year: "2nd Year",
-      bio: "Focused on algorithms and clean frontend markup. Looking to sharpen visual design, prototyping, and video storytelling skills.",
-      avatar: "./src/assets/images/avatar_atharva_1798391466076.jpg",
+      id: "stu-shubham",
+      name: "Shubham Sir",
+      course: "Frontend Development Faculty",
+      year: "Mentor & Instructor",
+      bio: "Guiding students through modern web development, UI craft, and peer-to-peer collaborative learning across campus.",
+      avatar: null,
       tone: 0,
       skillsTeach: ["C++", "DSA Basics", "HTML", "CSS"],
       skillsLearn: ["UI/UX Design", "Figma", "Video Editing"],
       availability: ["Weekday Evenings", "Weekend Mornings"],
       learningMode: "Hybrid",
-      credits: 55,
-      totalCreditsEarned: 60,
+      credits: 50,
+      totalCreditsEarned: 50,
       completedExchanges: 2,
       sessionsTaught: 1,
       sessionsLearned: 1,
-      rating: 4.8,
+      rating: 4.9,
       reviews: [
         {
           id: "rev-init-1",
           fromId: "stu-ananya",
           fromName: "Ananya Deshmukh",
           rating: 5,
-          comment: "Atharva explained C++ pointers and recursion with crystal-clear whiteboard examples.",
+          comment: "Shubham Sir explained C++ pointers and recursion with crystal-clear whiteboard examples.",
           date: "2026-12-18"
         }
       ]
@@ -163,8 +163,8 @@ export function createInitialState() {
       reviews: [
         {
           id: "rev-ananya-1",
-          fromId: "stu-atharva",
-          fromName: "Atharva",
+          fromId: "stu-shubham",
+          fromName: "Shubham Sir",
           rating: 5,
           comment: "Great eye for spacing and component hierarchy in Figma. Learned auto-layout in one session.",
           date: "2026-12-19"
@@ -448,7 +448,7 @@ export function createInitialState() {
     {
       id: "req-1",
       senderId: "stu-meera",
-      receiverId: "stu-atharva",
+      receiverId: "stu-shubham",
       offeredSkill: "Video Editing",
       requestedSkill: "HTML",
       message: "Would love help structuring my documentary portfolio page in clean semantic HTML.",
@@ -457,7 +457,7 @@ export function createInitialState() {
     },
     {
       id: "req-2",
-      senderId: "stu-atharva",
+      senderId: "stu-shubham",
       receiverId: "stu-ananya",
       offeredSkill: "C++",
       requestedSkill: "UI/UX Design",
@@ -468,7 +468,7 @@ export function createInitialState() {
     {
       id: "req-3",
       senderId: "stu-neha",
-      receiverId: "stu-atharva",
+      receiverId: "stu-shubham",
       offeredSkill: "Figma",
       requestedSkill: "CSS",
       message: "Hoping to understand CSS Grid better for my studio archive site.",
@@ -477,7 +477,7 @@ export function createInitialState() {
     },
     {
       id: "req-4",
-      senderId: "stu-atharva",
+      senderId: "stu-shubham",
       receiverId: "stu-tanvi",
       offeredSkill: "DSA Basics",
       requestedSkill: "Video Editing",
@@ -493,7 +493,7 @@ export function createInitialState() {
       requestId: "req-2",
       partnerId: "stu-ananya",
       teacherId: "stu-ananya",
-      learnerId: "stu-atharva",
+      learnerId: "stu-shubham",
       skillTaught: "UI/UX Design",
       skillLearned: "C++",
       date: "2026-12-30",
@@ -507,7 +507,7 @@ export function createInitialState() {
       id: "ses-2",
       requestId: "req-completed-init",
       partnerId: "stu-ananya",
-      teacherId: "stu-atharva",
+      teacherId: "stu-shubham",
       learnerId: "stu-ananya",
       skillTaught: "C++",
       skillLearned: "Figma",
@@ -523,27 +523,11 @@ export function createInitialState() {
   const transactions = [
     {
       id: "txn-1",
-      userId: "stu-atharva",
+      userId: "stu-shubham",
       type: "bonus",
       amount: 50,
       description: "Welcome starting credit balance",
       date: "2026-12-01"
-    },
-    {
-      id: "txn-2",
-      userId: "stu-atharva",
-      type: "earned",
-      amount: 10,
-      description: "Completed teaching session: C++ with Ananya Deshmukh",
-      date: "2026-12-18"
-    },
-    {
-      id: "txn-3",
-      userId: "stu-atharva",
-      type: "spent",
-      amount: -5,
-      description: "Sent learning request: Video Editing with Tanvi Kulkarni",
-      date: "2026-12-20"
     }
   ];
 
@@ -564,13 +548,6 @@ export function createInitialState() {
     },
     {
       id: "not-3",
-      message: "You earned +10 credits for completing your C++ teaching session.",
-      timestamp: "2026-12-18 20:10",
-      read: true,
-      route: "credits"
-    },
-    {
-      id: "not-4",
       message: "New high-compatibility match discovered: Tanvi Kulkarni (90%+ overlap).",
       timestamp: "2026-12-17 11:05",
       read: true,
@@ -579,8 +556,8 @@ export function createInitialState() {
   ];
 
   return {
-    version: 1,
-    currentUserId: "stu-atharva",
+    version: 2,
+    currentUserId: "stu-shubham",
     students,
     requests,
     sessions,

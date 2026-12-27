@@ -21,7 +21,7 @@ College students often have complementary strengths â€” for example, one student
 
 ## 5. Features
 - **Landing / Home Page:** Hero showcase, live platform statistics, popular skill categories, featured student profiles, 3-step explanation, and credit overview.
-- **Personalized Dashboard:** Welcome summary for demo student **Atharva**, profile completion progress bar, credit balance, pending requests, recommended matches, upcoming sessions, skill snapshot, and recent activity.
+- **Personalized Dashboard:** Welcome summary for **Shubham Sir**, profile completion progress bar, credit balance, pending requests, recommended matches, upcoming sessions, skill snapshot, and recent activity.
 - **Explore Students:** Live search by name or skill, filters for skills offered, skills wanted, and category, plus sorting by compatibility score, rating, completed exchanges, or name.
 - **Find Matches (Smart Matching):** Transparent 100-point compatibility breakdown showing mutual vs. one-way fits, shared availability, and a plain-English match explanation modal.
 - **Student Profiles & Editing:** Detailed views with ratings/reviews, earned badges, and an interactive **Edit Profile** modal featuring selectable skill chips, custom skill additions, availability toggles, and form validation.
@@ -81,7 +81,7 @@ All application state is serialized as JSON under a single key:
 skillswap_app_state_v1
 ```
 Stored records include:
-- Student profiles (including edits made to Atharva's profile and skills)
+- Student profiles (including edits made to Shubham Sir's profile and skills)
 - Exchange requests and their current statuses
 - Scheduled and completed sessions
 - Credit balances and transaction history
@@ -105,7 +105,7 @@ The matching engine lives in `js/matching.js` and produces a deterministic **0â€
 
 ## 11. Known Limitations
 - **Frontend-Only Demo:** There is no real backend server, cloud database, or WebSocket messaging.
-- **No Real Authentication:** The workspace signs in automatically as the demo student **Atharva**.
+- **No Real Authentication:** The workspace signs in automatically as the demo profile **Shubham Sir**.
 - **Single-Browser Storage:** Changes saved in `LocalStorage` stay on the current browser and device only.
 - **Virtual Credits Only:** SkillSwap credits are symbolic community points and involve no real currency or payments.
 

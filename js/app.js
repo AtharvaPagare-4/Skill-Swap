@@ -78,7 +78,7 @@ const CATEGORY_ICONS = {
 };
 
 /**
- * Returns the active demo user object (Atharva by default).
+ * Returns the active demo user object (Shubham Sir by default).
  */
 function getCurrentUser() {
   return appState.students.find((s) => s.id === appState.currentUserId) || appState.students[0];
@@ -360,7 +360,7 @@ function renderDashboardView() {
       <div class="welcome-identity">
         ${renderAvatar(user, "lg")}
         <div>
-          <h1 class="welcome-title">Welcome back, ${escapeHtml(user.name)}</h1>
+          <h1 class="welcome-title">Hi ${escapeHtml(user.name.replace(/\s+sir$/i, ""))}</h1>
           <p class="welcome-meta">${escapeHtml(user.course)} · ${escapeHtml(user.year)} · ${escapeHtml(user.learningMode)}</p>
         </div>
       </div>

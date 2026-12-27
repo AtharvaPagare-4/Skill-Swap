@@ -25,9 +25,12 @@ export function loadState() {
 
     const parsed = JSON.parse(raw);
 
-    // Basic integrity check so older/incomplete entries never crash the UI.
+    // Refresh legacy v1 demo data (previously seeded with stu-atharva)
+    // so returning browsers immediately display Shubham Sir's profile.
     if (
       !parsed ||
+      parsed.version !== 2 ||
+      parsed.currentUserId === "stu-atharva" ||
       !Array.isArray(parsed.students) ||
       !parsed.currentUserId ||
       !Array.isArray(parsed.requests) ||
