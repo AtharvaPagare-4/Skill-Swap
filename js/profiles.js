@@ -532,7 +532,7 @@ export function renderProfileView(state, currentUser, studentId) {
         <div class="panel">
           <div class="panel-header">
             <h2 class="panel-title">Ratings and reviews</h2>
-            <span class="tabular-nums" style="font-size: 0.875rem; font-weight: 600; color: var(--color-navy);">
+            <span class="tabular-nums" style="font-size: 0.875rem; font-weight: 600; color: var(--color-text);">
               ${student.rating.toFixed(1)} avg (${(student.reviews || []).length})
             </span>
           </div>
@@ -561,7 +561,7 @@ export function renderProfileView(state, currentUser, studentId) {
               <div class="panel">
                 <div class="panel-header">
                   <h2 class="panel-title">Profile completion</h2>
-                  <span class="tabular-nums" style="font-weight: 600; color: var(--color-accent);">${completion}%</span>
+                  <span class="tabular-nums" style="font-weight: 600; color: var(--color-primary);">${completion}%</span>
                 </div>
                 <div class="progress-track" style="margin-bottom: 10px;">
                   <div class="progress-fill ${completion === 100 ? "is-success" : ""}" style="width: ${completion}%;"></div>
