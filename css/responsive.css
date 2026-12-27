@@ -1,0 +1,180 @@
+/* ==========================================================================
+   SkillSwap — Responsive Breakpoints (Laptop, Tablet, Mobile)
+   Desktop (1440px) is the primary design baseline.
+   ========================================================================== */
+
+@media (max-width: 1120px) {
+  .students-grid,
+  .categories-grid,
+  .featured-grid,
+  .badges-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filter-toolbar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .match-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .match-breakdown {
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 14px;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .match-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-grid,
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .hero-title {
+    max-width: none;
+  }
+
+  .hero-media {
+    min-height: 280px;
+  }
+
+  .stats-strip,
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .steps-grid,
+  .podium-grid,
+  .credits-banner {
+    grid-template-columns: 1fr;
+  }
+
+  .sessions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Collapsible Mobile Sidebar */
+  .workspace-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 268px;
+    transform: translateX(-100%);
+    transition: transform 220ms var(--ease-out);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .mobile-only {
+    display: inline-flex;
+  }
+
+  .workspace-topbar {
+    padding: 0 16px;
+  }
+
+  .workspace-content {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 680px) {
+  .site-nav {
+    display: none;
+  }
+
+  .container {
+    padding: 0 16px;
+  }
+
+  .header-inner {
+    height: 60px;
+  }
+
+  .hero-section {
+    padding: 36px 0;
+  }
+
+  .landing-section {
+    padding: 48px 0;
+  }
+
+  .section-heading,
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .categories-grid,
+  .featured-grid,
+  .students-grid,
+  .badges-grid,
+  .filter-toolbar,
+  .form-grid,
+  .match-directions {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-strip,
+  .kpi-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .credits-banner {
+    padding: 24px;
+    gap: 24px;
+  }
+
+  .banner-metrics {
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .topbar-right .btn {
+    display: none;
+  }
+
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .student-card-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .toast-container {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: none;
+  }
+
+  .profile-hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
