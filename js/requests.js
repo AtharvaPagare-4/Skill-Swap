@@ -237,7 +237,20 @@ export function renderRequestsView(state, currentUser, activeTab = "incoming") {
   const outgoing = state.requests.filter((r) => r.senderId === currentUser.id);
   const list = activeTab === "outgoing" ? outgoing : incoming;
 
-  const statusClass = (status) => `status-label status-${status.toLowerCase()}`;
+  const statusBadgeClass = (status) => {
+    switch (status.toLowerCase()) {
+      case "accepted":
+        return "badge badge-blue";
+      case "completed":
+        return "badge badge-green";
+      case "pending":
+        return "badge badge-amber";
+      case "rejected":
+        return "badge badge-danger";
+      default:
+        return "badge badge-grey";
+    }
+  };
 
   const hasScheduledSession = (requestId) =>
     state.sessions.some((ses) => ses.requestId === requestId);
@@ -277,16 +290,16 @@ export function renderRequestsView(state, currentUser, activeTab = "incoming") {
               ${other ? renderAvatar(other, "sm") : ""}
               <div>
                 <strong>${escapeHtml(otherName)}</strong>
-                <div style="font-size: 0.78rem; color: var(--color-text-muted); max-width: 260px; white-space: normal;">
+                <div style="font-size: 0.78rem; color: var(--color-text-secondary); max-width: 260px; white-space: normal;">
                   ${escapeHtml(req.message)}
                 </div>
               </div>
             </div>
           </td>
-          <td>${escapeHtml(req.offeredSkill)}</td>
-          <td>${escapeHtml(req.requestedSkill)}</td>
+          <td><span class="badge badge-blue">${escapeHtml(req.offeredSkill)}</span></td>
+          <td><span class="badge badge-grey">${escapeHtml(req.requestedSkill)}</span></td>
           <td class="tabular-nums">${escapeHtml(formatShortDate(req.dateCreated))}</td>
-          <td><span class="${statusClass(req.status)}">${escapeHtml(req.status)}</span></td>
+          <td><span class="${statusBadgeClass(req.status)}">${escapeHtml(req.status)}</span></td>
           <td class="text-right">
             <div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
               ${actionsHtml}

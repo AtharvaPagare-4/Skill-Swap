@@ -93,11 +93,15 @@ export function renderCreditsView(state, currentUser) {
       : myTransactions
           .map((txn) => {
             const isPositive = txn.amount >= 0;
+            const typeBadgeClass =
+              txn.type === "bonus" ? "badge-blue" : isPositive ? "badge-green" : "badge-grey";
+            const typeLabel =
+              txn.type === "bonus" ? "Bonus" : isPositive ? "Earned" : "Spent";
             return `
               <tr>
                 <td class="tabular-nums">${escapeHtml(formatShortDate(txn.date))}</td>
                 <td>${escapeHtml(txn.description)}</td>
-                <td>${escapeHtml(txn.type === "bonus" ? "Bonus" : isPositive ? "Earned" : "Spent")}</td>
+                <td><span class="badge ${typeBadgeClass}">${escapeHtml(typeLabel)}</span></td>
                 <td class="text-right tabular-nums ${isPositive ? "amount-positive" : "amount-negative"}">
                   ${isPositive ? "+" : ""}${txn.amount} credits
                 </td>

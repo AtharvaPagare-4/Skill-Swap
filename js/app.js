@@ -2,11 +2,12 @@
  * app.js
  * ------
  * Main SkillSwap application controller.
- * Connects state management (LocalStorage), routing between the Landing Page
- * and Workspace views, DOM rendering, and global event delegation.
+ * Connects state management (LocalStorage), routing between the Coursera-inspired
+ * Landing Page and Workspace views, unified top navigation, profile dropdown,
+ * DOM rendering, and global event delegation.
  */
 
-import { SKILL_CATEGORIES } from "./data.js";
+import { ALL_SKILLS, SKILL_CATEGORIES, getCategoryForSkill } from "./data.js";
 import { loadState, saveState, resetState, getStorageInfo } from "./storage.js";
 import { getRankedMatches } from "./matching.js";
 import { renderCreditsView } from "./credits.js";
@@ -66,18 +67,14 @@ const uiState = {
   }
 };
 
-const ROUTE_TITLES = {
-  dashboard: "Dashboard",
-  explore: "Explore Students",
-  matches: "Find Matches",
-  requests: "Exchange Requests",
-  sessions: "My Sessions",
-  credits: "Credits",
-  passport: "Skill Passport",
-  leaderboard: "Leaderboard",
-  profile: "My Profile",
-  "student-detail": "Student Profile",
-  settings: "Settings"
+// Clean minimal SVG icons per skill category
+const CATEGORY_ICONS = {
+  Programming: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>`,
+  "Web & AI": `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`,
+  Design: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path></svg>`,
+  Media: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>`,
+  Communication: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
+  "Business & Data": `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`
 };
 
 /**
@@ -88,7 +85,7 @@ function getCurrentUser() {
 }
 
 /**
- * Saves state to LocalStorage and refreshes visible header counters.
+ * Saves state to LocalStorage and refreshes visible header indicators.
  */
 function commitState() {
   saveState(appState);
@@ -96,8 +93,8 @@ function commitState() {
 }
 
 /**
- * Updates sidebar user card, credit badge, pending request count, and
- * unread notification count across the workspace shell.
+ * Updates header credit balance, notification count, pending request badges,
+ * profile dropdown header, and mobile drawer summary.
  */
 function updateShellIndicators() {
   const user = getCurrentUser();
@@ -106,14 +103,31 @@ function updateShellIndicators() {
   const creditBtn = document.getElementById("topbar-credit-balance");
   if (creditBtn) creditBtn.textContent = `${user.credits} credits`;
 
+  const headerAvatar = document.getElementById("header-user-avatar");
+  if (headerAvatar) headerAvatar.innerHTML = renderAvatar(user, "xs");
+
+  const headerName = document.getElementById("header-user-name");
+  if (headerName) headerName.textContent = user.name;
+
+  const menuHeader = document.getElementById("profile-menu-header");
+  if (menuHeader) {
+    menuHeader.innerHTML = `
+      <div style="font-weight: 700; font-size: 0.9rem; color: var(--color-text);">${escapeHtml(user.name)}</div>
+      <div style="font-size: 0.78rem; color: var(--color-text-secondary);">${escapeHtml(user.course)} · ${user.credits} credits</div>
+    `;
+  }
+
   const pendingIncoming = appState.requests.filter(
     (r) => r.receiverId === user.id && r.status === "Pending"
   ).length;
-  const pendingEl = document.getElementById("nav-pending-count");
-  if (pendingEl) {
-    pendingEl.textContent = String(pendingIncoming);
-    pendingEl.hidden = pendingIncoming === 0;
-  }
+
+  ["nav-pending-count", "subnav-pending-count", "menu-pending-count"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = String(pendingIncoming);
+      el.hidden = pendingIncoming === 0;
+    }
+  });
 
   const unreadCount = appState.notifications.filter((n) => !n.read).length;
   const unreadEl = document.getElementById("notification-unread-count");
@@ -134,11 +148,44 @@ function updateShellIndicators() {
       </button>
     `;
   }
+
+  // Highlight active links in header nav, horizontal sub-nav, and mobile drawer
+  document.querySelectorAll(".nav-link[data-route]").forEach((btn) => {
+    const isActive =
+      uiState.mode === "workspace" &&
+      (btn.dataset.route === uiState.route ||
+        (btn.dataset.route === "explore" && uiState.route === "student-detail") ||
+        (btn.dataset.route === "sessions" && ["requests", "credits", "passport"].includes(uiState.route)));
+    btn.classList.toggle("is-active", isActive);
+  });
+
+  document.querySelectorAll(".subnav-link[data-route], .sidebar-link[data-route]").forEach((btn) => {
+    const isActive =
+      uiState.mode === "workspace" &&
+      (btn.dataset.route === uiState.route ||
+        (btn.dataset.route === "explore" && uiState.route === "student-detail"));
+    btn.classList.toggle("is-active", isActive);
+  });
+}
+
+function closeProfileMenu() {
+  const menu = document.getElementById("profile-menu");
+  const trigger = document.getElementById("profile-menu-trigger");
+  if (menu) menu.hidden = true;
+  if (trigger) trigger.setAttribute("aria-expanded", "false");
+}
+
+function toggleProfileMenu() {
+  const menu = document.getElementById("profile-menu");
+  const trigger = document.getElementById("profile-menu-trigger");
+  if (!menu || !trigger) return;
+  const isOpen = !menu.hidden;
+  menu.hidden = isOpen;
+  trigger.setAttribute("aria-expanded", String(!isOpen));
 }
 
 /**
- * Populates dynamic statistics, categories, and featured students on the
- * public landing page using real data.
+ * Populates all 7 dynamic sections of the Coursera-inspired Landing Page.
  */
 function renderLandingPage() {
   const user = getCurrentUser();
@@ -148,7 +195,127 @@ function renderLandingPage() {
   const totalExchanges = appState.students.reduce((sum, s) => sum + (s.completedExchanges || 0), 0);
   const topMatches = getRankedMatches(user, appState.students);
 
-  // Statistics strip
+  // 1. Popular Skills
+  const popSkillsEl = document.getElementById("landing-popular-skills");
+  if (popSkillsEl) {
+    const skillCounts = ALL_SKILLS.map((skill) => {
+      const teachers = appState.students.filter((s) => s.skillsTeach.includes(skill)).length;
+      const learners = appState.students.filter((s) => s.skillsLearn.includes(skill)).length;
+      return { skill, teachers, learners, category: getCategoryForSkill(skill) };
+    })
+      .sort((a, b) => b.teachers + b.learners - (a.teachers + a.learners))
+      .slice(0, 8);
+
+    popSkillsEl.innerHTML = skillCounts
+      .map(
+        (item) => `
+          <button type="button" class="skill-tile" data-action="landing-skill" data-skill="${escapeHtml(item.skill)}">
+            <span class="badge badge-blue" style="margin-bottom: 10px;">${escapeHtml(item.category)}</span>
+            <span class="skill-tile-name">${escapeHtml(item.skill)}</span>
+            <span class="skill-tile-meta tabular-nums">${item.teachers} teaching · ${item.learners} learning</span>
+          </button>
+        `
+      )
+      .join("");
+  }
+
+  // 2. Explore by Categories
+  const catEl = document.getElementById("landing-categories");
+  if (catEl) {
+    catEl.innerHTML = SKILL_CATEGORIES.map((category) => {
+      const mentorCount = appState.students.filter((student) =>
+        student.skillsTeach.some((skill) => category.skills.includes(skill))
+      ).length;
+      return `
+        <button type="button" class="category-card" data-action="landing-category" data-category="${escapeHtml(category.name)}">
+          <span class="category-icon">${CATEGORY_ICONS[category.name] || CATEGORY_ICONS.Programming}</span>
+          <span class="category-name">${escapeHtml(category.name)}</span>
+          <span class="category-meta tabular-nums">${mentorCount} peers teaching</span>
+          <span class="category-skills">${escapeHtml(category.skills.join(" · "))}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  // 3. Recommended Students
+  const featuredEl = document.getElementById("landing-featured-students");
+  if (featuredEl) {
+    const featured = topMatches.filter((m) => m.candidate.avatar).slice(0, 3);
+    featuredEl.innerHTML = featured
+      .map(
+        ({ candidate, totalScore, matchType }) => `
+          <article class="featured-card">
+            <div class="featured-card-accent"></div>
+            <div class="featured-card-body">
+              <div class="featured-card-top">
+                <div class="featured-card-identity">
+                  ${renderAvatar(candidate, "md")}
+                  <div>
+                    <h3 class="featured-card-name">${escapeHtml(candidate.name)}</h3>
+                    <p class="featured-card-course">${escapeHtml(candidate.course)} · ${escapeHtml(candidate.year)}</p>
+                  </div>
+                </div>
+                <span class="badge ${totalScore >= 80 ? "badge-green" : "badge-blue"} tabular-nums">${totalScore}%</span>
+              </div>
+              <p class="featured-card-bio">${escapeHtml(candidate.bio)}</p>
+              <div class="detail-line">
+                <span class="detail-key">Offers</span>
+                <div class="badge-list">
+                  ${candidate.skillsTeach.map((s) => `<span class="badge badge-blue">${escapeHtml(s)}</span>`).join("")}
+                </div>
+              </div>
+              <div class="featured-card-footer">
+                <span class="badge badge-grey">${escapeHtml(matchType)}</span>
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" class="btn btn-subtle btn-sm" data-action="landing-view-student" data-student-id="${escapeHtml(candidate.id)}">Profile</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-action="open-request" data-student-id="${escapeHtml(candidate.id)}">Request</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `
+      )
+      .join("");
+  }
+
+  // 5. Featured Mutual Skill Exchanges
+  const exchangesEl = document.getElementById("landing-featured-exchanges");
+  if (exchangesEl) {
+    const mutualPairs = topMatches.filter((m) => m.isMutual).slice(0, 3);
+    exchangesEl.innerHTML = mutualPairs
+      .map(
+        (m) => `
+          <article class="exchange-showcase-card">
+            <div class="exchange-pair-row">
+              <div class="exchange-avatars">
+                ${renderAvatar(user, "sm")}
+                <span class="exchange-arrow" aria-hidden="true">⇄</span>
+                ${renderAvatar(m.candidate, "sm")}
+              </div>
+              <span class="badge badge-green tabular-nums">${m.totalScore}% mutual fit</span>
+            </div>
+            <h3 class="student-name">${escapeHtml(user.name)} &amp; ${escapeHtml(m.candidate.name)}</h3>
+            <div class="exchange-swap-box">
+              <div class="exchange-swap-line">
+                <span style="color: var(--color-text-secondary);">${escapeHtml(user.name)} teaches</span>
+                <strong>${escapeHtml(m.youCanTeachThem[0] || user.skillsTeach[0])}</strong>
+              </div>
+              <div class="exchange-swap-line">
+                <span style="color: var(--color-text-secondary);">${escapeHtml(m.candidate.name)} teaches</span>
+                <strong>${escapeHtml(m.theyCanTeachYou[0] || m.candidate.skillsTeach[0])}</strong>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto;">
+              <span class="meta-inline">${escapeHtml(m.sharedAvailability[0] || "Flexible timing")}</span>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="view-match-detail" data-student-id="${escapeHtml(m.candidate.id)}">View Match</button>
+            </div>
+          </article>
+        `
+      )
+      .join("");
+  }
+
+  // 6. Community Statistics
   const statsEl = document.getElementById("landing-stats");
   if (statsEl) {
     statsEl.innerHTML = `
@@ -158,7 +325,7 @@ function renderLandingPage() {
       </div>
       <div class="stat-block">
         <span class="stat-value">${totalSkills}</span>
-        <span class="stat-label">Unique skills listed</span>
+        <span class="stat-label">Skills offered &amp; wanted</span>
       </div>
       <div class="stat-block">
         <span class="stat-value">${totalExchanges}</span>
@@ -170,61 +337,10 @@ function renderLandingPage() {
       </div>
     `;
   }
-
-  // Skill categories
-  const catEl = document.getElementById("landing-categories");
-  if (catEl) {
-    catEl.innerHTML = SKILL_CATEGORIES.map((category) => {
-      const mentorCount = appState.students.filter((student) =>
-        student.skillsTeach.some((skill) => category.skills.includes(skill))
-      ).length;
-      return `
-        <button type="button" class="category-card" data-action="landing-category" data-category="${escapeHtml(category.name)}">
-          <span class="category-name">${escapeHtml(category.name)}</span>
-          <span class="category-meta tabular-nums">${mentorCount} peers teaching</span>
-          <span class="category-skills">${escapeHtml(category.skills.join(" · "))}</span>
-        </button>
-      `;
-    }).join("");
-  }
-
-  // Featured students (top 3 matches with photos first for crisp visual polish)
-  const featuredEl = document.getElementById("landing-featured-students");
-  if (featuredEl) {
-    const featured = topMatches
-      .filter((m) => m.candidate.avatar)
-      .slice(0, 3);
-    featuredEl.innerHTML = featured
-      .map(
-        ({ candidate, totalScore }) => `
-          <article class="featured-card">
-            <div class="featured-card-top">
-              ${renderAvatar(candidate, "md")}
-              <div>
-                <h3 class="featured-card-name">${escapeHtml(candidate.name)}</h3>
-                <p class="featured-card-course">${escapeHtml(candidate.course)} · ${escapeHtml(candidate.year)}</p>
-              </div>
-            </div>
-            <p class="featured-card-bio">${escapeHtml(candidate.bio)}</p>
-            <div class="featured-skill-lines">
-              <div><strong>Teaches:</strong> ${escapeHtml(candidate.skillsTeach.join(", "))}</div>
-              <div><strong>Wants:</strong> ${escapeHtml(candidate.skillsLearn.join(", "))}</div>
-            </div>
-            <div class="featured-card-footer">
-              <span class="match-text">${totalScore}% match</span>
-              <button type="button" class="btn btn-secondary btn-sm" data-action="landing-view-student" data-student-id="${escapeHtml(candidate.id)}">
-                View Profile
-              </button>
-            </div>
-          </article>
-        `
-      )
-      .join("");
-  }
 }
 
 /**
- * Renders the main personalized Student Dashboard.
+ * Renders the main personalized Coursera-style Student Dashboard.
  */
 function renderDashboardView() {
   const user = getCurrentUser();
@@ -240,10 +356,13 @@ function renderDashboardView() {
   const recentActivity = appState.notifications.slice(0, 4);
 
   return `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Welcome back, ${escapeHtml(user.name)}</h1>
-        <p class="page-subtitle">${escapeHtml(user.course)} · ${escapeHtml(user.year)} · Here is your skill exchange overview.</p>
+    <div class="welcome-banner">
+      <div class="welcome-identity">
+        ${renderAvatar(user, "lg")}
+        <div>
+          <h1 class="welcome-title">Welcome back, ${escapeHtml(user.name)}</h1>
+          <p class="welcome-meta">${escapeHtml(user.course)} · ${escapeHtml(user.year)} · ${escapeHtml(user.learningMode)}</p>
+        </div>
       </div>
       <div class="page-actions">
         <button type="button" class="btn btn-secondary" data-action="open-edit-profile">Edit Profile</button>
@@ -253,7 +372,7 @@ function renderDashboardView() {
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <span class="kpi-label">Credit balance</span>
+        <span class="kpi-label">SkillSwap credits</span>
         <span class="kpi-value">${user.credits}</span>
         <span class="kpi-sub">${user.totalCreditsEarned} lifetime earned</span>
       </div>
@@ -280,8 +399,8 @@ function renderDashboardView() {
       <div class="dashboard-stack">
         <div class="panel">
           <div class="panel-header">
-            <h2 class="panel-title">Recommended matches</h2>
-            <button type="button" class="btn btn-ghost btn-sm" data-route="matches">See all</button>
+            <h2 class="panel-title">Recommended student matches</h2>
+            <button type="button" class="btn btn-ghost btn-sm" data-route="matches">See all matches</button>
           </div>
           <div class="list-rows">
             ${topMatches
@@ -293,12 +412,12 @@ function renderDashboardView() {
                       <div class="list-row-text">
                         <div class="list-row-title">${escapeHtml(candidate.name)}</div>
                         <div class="list-row-meta">
-                          ${escapeHtml(matchType)} · ${escapeHtml(theyCanTeachYou.length ? `Can teach ${theyCanTeachYou.join(", ")}` : candidate.skillsTeach.slice(0, 2).join(", "))}
+                          ${escapeHtml(matchType)} · ${escapeHtml(theyCanTeachYou.length ? `Offers ${theyCanTeachYou.join(", ")}` : candidate.skillsTeach.slice(0, 2).join(", "))}
                         </div>
                       </div>
                     </div>
                     <div class="list-row-actions">
-                      <span class="score-figure">${totalScore}%</span>
+                      <span class="badge ${totalScore >= 80 ? "badge-green" : "badge-blue"} tabular-nums">${totalScore}%</span>
                       <button type="button" class="btn btn-secondary btn-sm" data-action="open-request" data-student-id="${escapeHtml(candidate.id)}">Request</button>
                     </div>
                   </div>
@@ -311,11 +430,11 @@ function renderDashboardView() {
         <div class="panel">
           <div class="panel-header">
             <h2 class="panel-title">Upcoming sessions</h2>
-            <button type="button" class="btn btn-ghost btn-sm" data-route="sessions">Manage</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-route="sessions">Manage sessions</button>
           </div>
           ${
             upcomingSessions.length === 0
-              ? `<p style="font-size: 0.875rem; color: var(--color-text-muted);">No upcoming sessions scheduled right now. Accept a request to book one.</p>`
+              ? `<p style="font-size: 0.9rem; color: var(--color-text-secondary);">No upcoming sessions scheduled yet. Accept a request to book a meetup.</p>`
               : `<div class="list-rows">
                   ${upcomingSessions
                     .map((ses) => {
@@ -329,7 +448,7 @@ function renderDashboardView() {
                               <div class="list-row-meta tabular-nums">${escapeHtml(formatShortDate(ses.date))} at ${escapeHtml(formatTime(ses.time))} · ${escapeHtml(ses.mode)}</div>
                             </div>
                           </div>
-                          <button type="button" class="btn btn-secondary btn-sm" data-route="sessions">Open</button>
+                          <button type="button" class="btn btn-subtle btn-sm" data-route="sessions">Open</button>
                         </div>
                       `;
                     })
@@ -342,21 +461,27 @@ function renderDashboardView() {
       <div class="dashboard-stack">
         <div class="panel">
           <div class="panel-header">
-            <h2 class="panel-title">My skill snapshot</h2>
+            <h2 class="panel-title">My skills overview</h2>
             <button type="button" class="btn btn-ghost btn-sm" data-action="open-edit-profile">Edit</button>
           </div>
           <div class="skill-summary-rows">
             <div class="skill-summary-row">
-              <div class="skill-summary-label">Skills I can teach</div>
-              <div class="skill-summary-list">${escapeHtml(user.skillsTeach.join(" · "))}</div>
+              <div class="skill-summary-label">Skills being taught</div>
+              <div class="badge-list">
+                ${user.skillsTeach.map((s) => `<span class="badge badge-blue">${escapeHtml(s)}</span>`).join("")}
+              </div>
             </div>
             <div class="skill-summary-row">
-              <div class="skill-summary-label">Skills I want to learn</div>
-              <div class="skill-summary-list">${escapeHtml(user.skillsLearn.join(" · "))}</div>
+              <div class="skill-summary-label">Skills being learned</div>
+              <div class="badge-list">
+                ${user.skillsLearn.map((s) => `<span class="badge badge-grey">${escapeHtml(s)}</span>`).join("")}
+              </div>
             </div>
             <div class="skill-summary-row">
               <div class="skill-summary-label">Availability</div>
-              <div class="skill-summary-list">${escapeHtml(user.availability.join(" · "))}</div>
+              <div class="badge-list">
+                ${user.availability.map((a) => `<span class="badge badge-green">${escapeHtml(a)}</span>`).join("")}
+              </div>
             </div>
           </div>
         </div>
@@ -394,8 +519,8 @@ function renderSettingsView() {
   return `
     <div class="page-header">
       <div>
-        <h1 class="page-title">Settings</h1>
-        <p class="page-subtitle">Manage your local browser storage, demo user profile, and notifications.</p>
+        <h1 class="page-title">Profile Settings</h1>
+        <p class="page-subtitle">Manage your local browser storage, demo account profile, and notifications.</p>
       </div>
     </div>
 
@@ -413,10 +538,10 @@ function renderSettingsView() {
         </div>
         <div class="settings-row">
           <div>
-            <strong>Switch back to public home page</strong>
-            <div class="list-row-meta">Preview the SkillSwap landing page without losing any workspace data.</div>
+            <strong>Return to SkillSwap home page</strong>
+            <div class="list-row-meta">Browse the public marketplace view without losing any workspace changes.</div>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-action="go-landing">View Landing Page</button>
+          <button type="button" class="btn btn-subtle btn-sm" data-action="go-landing">View Home Page</button>
         </div>
       </div>
 
@@ -429,7 +554,7 @@ function renderSettingsView() {
             <strong>LocalStorage persistence</strong>
             <div class="list-row-meta tabular-nums">Key: ${escapeHtml(storage.key)} · Used: ${escapeHtml(storage.sizeKb)} KB</div>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-action="mark-all-read">Mark Alerts Read</button>
+          <button type="button" class="btn btn-subtle btn-sm" data-action="mark-all-read">Mark Alerts Read</button>
         </div>
         <div class="settings-row">
           <div>
@@ -448,19 +573,9 @@ function renderSettingsView() {
  */
 function renderWorkspaceContent() {
   const container = document.getElementById("main-content");
-  const titleEl = document.getElementById("topbar-page-title");
   if (!container) return;
 
   const user = getCurrentUser();
-  if (titleEl) titleEl.textContent = ROUTE_TITLES[uiState.route] || "Dashboard";
-
-  // Update active state on sidebar buttons
-  document.querySelectorAll(".sidebar-link[data-route]").forEach((btn) => {
-    const isMatch =
-      btn.dataset.route === uiState.route ||
-      (uiState.route === "student-detail" && btn.dataset.route === "explore");
-    btn.classList.toggle("is-active", isMatch);
-  });
 
   switch (uiState.route) {
     case "dashboard":
@@ -561,7 +676,7 @@ function bindExploreControls() {
 function openNotificationsModal() {
   const html =
     appState.notifications.length === 0
-      ? `<p style="color: var(--color-text-muted); font-size: 0.9rem;">No notifications yet.</p>`
+      ? `<p style="color: var(--color-text-secondary); font-size: 0.9rem;">No notifications yet.</p>`
       : `
         <div class="notification-list">
           ${appState.notifications
@@ -576,7 +691,7 @@ function openNotificationsModal() {
             .join("")}
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" data-action="mark-all-read">Mark All Read</button>
+          <button type="button" class="btn btn-subtle" data-action="mark-all-read">Mark All Read</button>
           <button type="button" class="btn btn-primary" data-action="close-modal">Done</button>
         </div>
       `;
@@ -590,6 +705,8 @@ function openNotificationsModal() {
 function setAppMode(mode, route = "dashboard") {
   uiState.mode = mode;
   uiState.route = route;
+  closeProfileMenu();
+  closeMobileSidebar();
 
   const landingView = document.getElementById("landing-view");
   const workspaceView = document.getElementById("workspace-view");
@@ -598,11 +715,11 @@ function setAppMode(mode, route = "dashboard") {
     if (landingView) landingView.hidden = false;
     if (workspaceView) workspaceView.hidden = true;
     renderLandingPage();
+    updateShellIndicators();
     window.scrollTo({ top: 0, behavior: "instant" });
   } else {
     if (landingView) landingView.hidden = true;
     if (workspaceView) workspaceView.hidden = false;
-    closeMobileSidebar();
     renderWorkspaceContent();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -623,10 +740,14 @@ function closeMobileSidebar() {
 }
 
 /**
- * Global click delegation keeps event listeners clean, centralized, and easy
- * to trace during a technical viva.
+ * Global click delegation keeps event listeners centralized and easy to trace.
  */
 function handleGlobalClick(event) {
+  // Close profile dropdown when clicking outside it
+  if (!event.target.closest("#profile-dropdown-wrap")) {
+    closeProfileMenu();
+  }
+
   // Close modal if user clicks directly on the dark backdrop
   if (event.target.id === "modal-root") {
     closeModal();
@@ -636,8 +757,7 @@ function handleGlobalClick(event) {
   // Handle route navigation buttons
   const routeEl = event.target.closest("[data-route]");
   if (routeEl && !routeEl.dataset.action) {
-    const targetRoute = routeEl.dataset.route;
-    setAppMode("workspace", targetRoute);
+    setAppMode("workspace", routeEl.dataset.route);
     return;
   }
 
@@ -655,6 +775,10 @@ function handleGlobalClick(event) {
 
     case "go-landing":
       setAppMode("landing");
+      break;
+
+    case "toggle-profile-menu":
+      toggleProfileMenu();
       break;
 
     case "open-sidebar":
@@ -683,8 +807,25 @@ function handleGlobalClick(event) {
       if (uiState.mode === "workspace") renderWorkspaceContent();
       break;
 
+    case "landing-skill":
+      uiState.exploreFilters = {
+        search: "",
+        offered: actionEl.dataset.skill || "",
+        wanted: "",
+        category: "",
+        sort: "compatibility"
+      };
+      setAppMode("workspace", "explore");
+      break;
+
     case "landing-category":
-      uiState.exploreFilters.category = actionEl.dataset.category || "";
+      uiState.exploreFilters = {
+        search: "",
+        offered: "",
+        wanted: "",
+        category: actionEl.dataset.category || "",
+        sort: "compatibility"
+      };
       setAppMode("workspace", "explore");
       break;
 
@@ -721,7 +862,8 @@ function handleGlobalClick(event) {
         Object.assign(user, updates);
         pushNotification(appState, "You updated your profile and skill preferences.", "profile");
         commitState();
-        renderWorkspaceContent();
+        renderLandingPage();
+        if (uiState.mode === "workspace") renderWorkspaceContent();
       });
       break;
 
@@ -730,7 +872,7 @@ function handleGlobalClick(event) {
         if (createRequest(appState, user, payload)) {
           commitState();
           uiState.requestsTab = "outgoing";
-          if (uiState.mode === "workspace") renderWorkspaceContent();
+          setAppMode("workspace", "requests");
         }
       });
       break;
@@ -808,7 +950,6 @@ function handleGlobalClick(event) {
             comment,
             date: getTodayISO()
           });
-          // Recalculate true average rating from reviews
           const total = partner.reviews.reduce((sum, r) => sum + Number(r.rating), 0);
           partner.rating = Number((total / partner.reviews.length).toFixed(1));
           pushNotification(appState, `You left a ${rating}/5 review for ${partner.name}.`, "sessions");
@@ -844,10 +985,10 @@ function handleGlobalClick(event) {
   }
 }
 
-// Close modals cleanly with the Escape key
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     closeModal();
+    closeProfileMenu();
     closeMobileSidebar();
   }
 });

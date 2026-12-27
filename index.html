@@ -6,7 +6,7 @@
     <title>SkillSwap — Teach What You Know. Learn What You Don't.</title>
     <meta
       name="description"
-      content="SkillSwap is a peer-to-peer student skill exchange marketplace where college students trade knowledge, discover smart matches, and track sessions."
+      content="SkillSwap is a peer-to-peer student skill exchange marketplace where college students trade knowledge, discover smart matches, and track learning sessions."
     />
     <meta property="og:title" content="SkillSwap — Peer-to-Peer Skill Exchange Platform" />
     <meta
@@ -16,11 +16,11 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- Modern Typography Pairing: Plus Jakarta Sans (Display), DM Sans (Body), JetBrains Mono (Tabular Numerals) -->
+    <!-- Clean EdTech Typography: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
 
@@ -30,41 +30,163 @@
     <link rel="stylesheet" href="./css/responsive.css" />
   </head>
   <body>
-    <!-- Skip Link for Keyboard Accessibility -->
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <!-- ============================================================
-         LANDING PAGE VIEW (Public Showcase)
+         UNIFIED COURSERA-INSPIRED TOP NAVIGATION BAR
+         Shared seamlessly across Landing Page and Workspace views
+         ============================================================ -->
+    <header class="app-header" id="site-header">
+      <div class="container header-inner">
+        <div class="header-left">
+          <button
+            type="button"
+            class="icon-btn mobile-only"
+            data-action="open-sidebar"
+            aria-label="Open navigation menu"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <button type="button" class="brand-lockup" data-action="go-landing" aria-label="SkillSwap Home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 7h11l-3.5-3.5"></path>
+                <path d="M17 17H6l3.5 3.5"></path>
+              </svg>
+            </span>
+            <span class="brand-wordmark">SkillSwap</span>
+          </button>
+
+          <nav class="primary-nav" aria-label="Primary navigation">
+            <button type="button" class="nav-link" data-route="explore">Explore</button>
+            <button type="button" class="nav-link" data-route="matches">Find Matches</button>
+            <button type="button" class="nav-link" data-route="sessions">My Learning</button>
+            <button type="button" class="nav-link" data-route="dashboard">Dashboard</button>
+          </nav>
+        </div>
+
+        <div class="header-right">
+          <button
+            type="button"
+            class="header-credit-btn tabular-nums"
+            data-route="credits"
+            id="topbar-credit-balance"
+            title="View SkillSwap credit balance and ledger"
+          >
+            50 credits
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn notification-trigger"
+            data-action="open-notifications"
+            aria-label="Open notifications"
+            id="notifications-btn"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notification-count tabular-nums" id="notification-unread-count" hidden>0</span>
+          </button>
+
+          <!-- User Profile Dropdown -->
+          <div class="profile-dropdown-wrap" id="profile-dropdown-wrap">
+            <button
+              type="button"
+              class="profile-trigger"
+              data-action="toggle-profile-menu"
+              id="profile-menu-trigger"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <span id="header-user-avatar"></span>
+              <span class="profile-trigger-name" id="header-user-name">Atharva</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <div class="profile-menu" id="profile-menu" role="menu" hidden>
+              <div class="profile-menu-header" id="profile-menu-header"></div>
+              <button type="button" class="profile-menu-item" role="menuitem" data-route="profile">My Profile</button>
+              <button type="button" class="profile-menu-item" role="menuitem" data-route="requests">
+                <span>Exchange Requests</span>
+                <span class="menu-count tabular-nums" id="menu-pending-count" hidden>0</span>
+              </button>
+              <button type="button" class="profile-menu-item" role="menuitem" data-route="sessions">My Sessions</button>
+              <button type="button" class="profile-menu-item" role="menuitem" data-route="credits">Credits Ledger</button>
+              <button type="button" class="profile-menu-item" role="menuitem" data-route="passport">Skill Passport</button>
+              <button type="button" class="profile-menu-item" role="menuitem" data-route="leaderboard">Leaderboard</button>
+              <div class="profile-menu-divider"></div>
+              <button type="button" class="profile-menu-item" role="menuitem" data-route="settings">Settings</button>
+              <button type="button" class="profile-menu-item" role="menuitem" data-action="go-landing">SkillSwap Home</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Slide-Over Navigation Drawer -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" data-action="close-sidebar" hidden></div>
+    <aside class="mobile-drawer" id="sidebar" aria-label="Mobile navigation">
+      <div class="mobile-drawer-header">
+        <button type="button" class="brand-lockup" data-action="go-landing">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 7h11l-3.5-3.5"></path>
+              <path d="M17 17H6l3.5 3.5"></path>
+            </svg>
+          </span>
+          <span class="brand-wordmark">SkillSwap</span>
+        </button>
+        <button type="button" class="icon-btn" data-action="close-sidebar" aria-label="Close navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav">
+        <button type="button" class="sidebar-link" data-action="go-landing">Home</button>
+        <button type="button" class="sidebar-link" data-route="dashboard">Dashboard</button>
+        <button type="button" class="sidebar-link" data-route="explore">Explore Students</button>
+        <button type="button" class="sidebar-link" data-route="matches">Find Matches</button>
+        <button type="button" class="sidebar-link" data-route="requests">
+          <span>Exchange Requests</span>
+          <span class="nav-count tabular-nums" id="nav-pending-count" hidden>0</span>
+        </button>
+        <button type="button" class="sidebar-link" data-route="sessions">My Sessions</button>
+        <button type="button" class="sidebar-link" data-route="credits">Credits</button>
+        <button type="button" class="sidebar-link" data-route="passport">Skill Passport</button>
+        <button type="button" class="sidebar-link" data-route="leaderboard">Leaderboard</button>
+        <div class="sidebar-divider"></div>
+        <button type="button" class="sidebar-link" data-route="profile">My Profile</button>
+        <button type="button" class="sidebar-link" data-route="settings">Settings</button>
+      </nav>
+      <div class="sidebar-footer" id="sidebar-user-summary"></div>
+    </aside>
+
+    <!-- ============================================================
+         LANDING PAGE VIEW (Coursera-Inspired EdTech Marketplace)
          ============================================================ -->
     <div id="landing-view" class="landing-view">
-      <!-- Top Bar: Strictly 3 zones — Wordmark | 4 Nav Links | 1 Primary Action -->
-      <header class="site-header" id="site-header">
-        <div class="container header-inner">
-          <a href="#home" class="brand-wordmark" data-action="go-landing">SkillSwap</a>
-
-          <nav class="site-nav" aria-label="Primary navigation">
-            <a href="#categories" class="nav-link">Categories</a>
-            <a href="#students" class="nav-link">Students</a>
-            <a href="#how-it-works" class="nav-link">How It Works</a>
-            <a href="#credits-overview" class="nav-link">Credits</a>
-          </nav>
-
-          <button type="button" class="btn btn-primary header-cta" data-action="enter-app" data-route="dashboard">
-            Open Dashboard
-          </button>
-        </div>
-      </header>
-
       <main id="landing-main">
         <!-- Hero Section -->
         <section id="home" class="hero-section">
           <div class="container hero-grid">
             <div class="hero-copy">
-              <p class="hero-kicker">Campus peer-to-peer skill exchange</p>
+              <span class="badge badge-blue hero-eyebrow">Peer-to-Peer Campus Learning</span>
               <h1 class="hero-title">Teach What You Know. Learn What You Don't.</h1>
               <p class="hero-description">
-                Trade the subjects you already master for the skills you want next. SkillSwap pairs students using a
-                transparent rule-based matching score so every learner can also be a teacher.
+                Connect with verified-style campus peers to trade practical skills without paying for courses. Share
+                strengths like C++, Python, or Figma and learn the next skill on your roadmap through direct 1-on-1
+                sessions.
               </p>
               <div class="hero-actions">
                 <button type="button" class="btn btn-primary btn-lg" data-action="enter-app" data-route="explore">
@@ -73,354 +195,259 @@
                 <a href="#how-it-works" class="btn btn-secondary btn-lg">How It Works</a>
               </div>
               <p class="hero-footnote">
-                Runs locally in your browser · No account setup · Saved automatically with LocalStorage
+                Demo workspace ready as <strong>Atharva</strong> · Stored locally in your browser with LocalStorage
               </p>
             </div>
 
             <div class="hero-media">
               <img
-                src="/src/assets/images/hero_campus_collaboration_1798391462385.jpg"
-                alt="Two university students collaborating across a studio table with wireframes and study notes"
+                src="./src/assets/images/hero_skillswap_edtech_1798400076786.jpg"
+                alt="University students smiling and exchanging knowledge around a clean white table with wireframes and study notebooks"
                 class="hero-image"
                 referrerpolicy="no-referrer"
               />
             </div>
           </div>
+        </section>
 
-          <!-- Full-width Statistics Strip (Dynamically updated from live data) -->
+        <!-- 1. Popular Skills -->
+        <section id="popular-skills" class="landing-section section-surface">
           <div class="container">
-            <div class="stats-strip" id="landing-stats" aria-label="Platform statistics">
-              <!-- Populated by js/app.js -->
+            <div class="section-heading">
+              <div>
+                <h2 class="section-title">Popular skills on campus</h2>
+                <p class="section-subtitle">
+                  Select a skill to browse peers who can teach it right now or want to exchange knowledge with you.
+                </p>
+              </div>
+              <button type="button" class="btn btn-ghost" data-action="enter-app" data-route="explore">
+                View all students
+              </button>
+            </div>
+
+            <div class="popular-skills-grid" id="landing-popular-skills">
+              <!-- Populated dynamically by js/app.js -->
             </div>
           </div>
         </section>
 
-        <!-- Popular Skill Categories -->
+        <!-- 2. Explore by Categories -->
         <section id="categories" class="landing-section">
           <div class="container">
             <div class="section-heading">
               <div>
-                <h2 class="section-title">Popular skill categories</h2>
+                <h2 class="section-title">Explore by categories</h2>
                 <p class="section-subtitle">
-                  Browse active subjects shared across engineering, design, media, and business cohorts.
+                  Structured across engineering, design, media, communication, and business cohorts.
                 </p>
               </div>
-              <button type="button" class="btn btn-ghost" data-action="enter-app" data-route="explore">
-                Browse all students
-              </button>
             </div>
 
             <div class="categories-grid" id="landing-categories">
-              <!-- Populated by js/app.js -->
+              <!-- Populated dynamically by js/app.js -->
             </div>
           </div>
         </section>
 
-        <!-- Featured Student Profiles -->
-        <section id="students" class="landing-section section-tinted">
+        <!-- 3. Recommended Students -->
+        <section id="students" class="landing-section section-surface">
           <div class="container">
             <div class="section-heading">
               <div>
-                <h2 class="section-title">Featured student peers</h2>
+                <h2 class="section-title">Recommended students for you</h2>
                 <p class="section-subtitle">
-                  Each profile shows what a student teaches, wants to learn, and how well they match with you.
+                  Personalized peer recommendations calculated from your listed skills and shared availability.
                 </p>
               </div>
               <button type="button" class="btn btn-ghost" data-action="enter-app" data-route="matches">
-                Open smart matches
+                See all matches
               </button>
             </div>
 
             <div class="featured-grid" id="landing-featured-students">
-              <!-- Populated by js/app.js -->
+              <!-- Populated dynamically by js/app.js -->
             </div>
           </div>
         </section>
 
-        <!-- How SkillSwap Works (3 Steps) -->
+        <!-- 4. How SkillSwap Works -->
         <section id="how-it-works" class="landing-section">
           <div class="container">
             <div class="section-heading">
               <div>
                 <h2 class="section-title">How SkillSwap works</h2>
                 <p class="section-subtitle">
-                  Three straightforward steps from listing your skills to completing a peer exchange session.
+                  A transparent three-step workflow built to keep every student active as both a teacher and a learner.
                 </p>
               </div>
             </div>
 
             <div class="steps-grid">
-              <article class="step-item">
-                <span class="step-number tabular-nums">01.</span>
-                <h3 class="step-title">List your skills and availability</h3>
+              <article class="step-card">
+                <span class="step-index tabular-nums">1</span>
+                <h3 class="step-title">Share what you teach and want to learn</h3>
                 <p class="step-text">
-                  Add the subjects you feel confident teaching, the skills you want to acquire, and the days or time
-                  slots that fit your class schedule.
+                  Build your profile with your course, skills offered, skills wanted, and preferred weekly time slots.
                 </p>
               </article>
 
-              <article class="step-item">
-                <span class="step-number tabular-nums">02.</span>
-                <h3 class="step-title">Review transparent match scores</h3>
+              <article class="step-card">
+                <span class="step-index tabular-nums">2</span>
+                <h3 class="step-title">Compare transparent compatibility scores</h3>
                 <p class="step-text">
-                  Our matching formula awards up to 80 points for mutual skill overlap and 20 points for shared
-                  availability, then explains why each student fits.
+                  Every pairing is scored out of 100 using 80 points for mutual skill overlap and 20 points for shared
+                  availability.
                 </p>
               </article>
 
-              <article class="step-item">
-                <span class="step-number tabular-nums">03.</span>
-                <h3 class="step-title">Exchange sessions and earn credits</h3>
+              <article class="step-card">
+                <span class="step-index tabular-nums">3</span>
+                <h3 class="step-title">Schedule sessions and earn credits</h3>
                 <p class="step-text">
-                  Send a request, agree on a date and time, complete the lesson, and grow your Skill Passport badges and
-                  community credit balance.
+                  Send a request, book an online or campus meetup, complete the lesson, earn +10 teaching credits, and
+                  unlock badges.
                 </p>
               </article>
             </div>
           </div>
         </section>
 
-        <!-- Credit Model Summary & Final CTA -->
-        <section id="credits-overview" class="landing-section section-tinted">
+        <!-- 5. Featured Skill Exchanges -->
+        <section id="featured-exchanges" class="landing-section section-surface">
           <div class="container">
-            <div class="credits-banner">
-              <div class="credits-banner-copy">
-                <h2 class="section-title">Built around balanced contribution</h2>
+            <div class="section-heading">
+              <div>
+                <h2 class="section-title">Featured mutual skill exchanges</h2>
                 <p class="section-subtitle">
-                  Every student begins with 50 virtual SkillSwap credits. Learning requests reserve 5 credits, while
-                  completing a teaching session earns 10 credits back into your balance.
+                  Real two-way pairings active in the community right now where both students teach and learn.
                 </p>
-                <div class="banner-metrics">
-                  <div class="banner-metric">
-                    <span class="banner-metric-value tabular-nums">50</span>
-                    <span class="banner-metric-label">Starting credits</span>
-                  </div>
-                  <div class="banner-metric">
-                    <span class="banner-metric-value tabular-nums">+10</span>
-                    <span class="banner-metric-label">Per session taught</span>
-                  </div>
-                  <div class="banner-metric">
-                    <span class="banner-metric-value tabular-nums">−5</span>
-                    <span class="banner-metric-label">Per learning request</span>
-                  </div>
-                </div>
               </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="enter-app" data-route="requests">
+                Open Requests
+              </button>
+            </div>
 
-              <div class="credits-banner-action">
-                <p class="banner-note">
-                  Signed in as demo student <strong>Atharva</strong> (C++, DSA Basics, HTML, CSS).
-                </p>
-                <button type="button" class="btn btn-primary btn-lg" data-action="enter-app" data-route="dashboard">
-                  Launch Your Workspace
-                </button>
+            <div class="exchanges-grid" id="landing-featured-exchanges">
+              <!-- Populated dynamically by js/app.js -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Community Statistics -->
+        <section id="community-stats" class="landing-section">
+          <div class="container">
+            <div class="section-heading" style="margin-bottom: 28px;">
+              <div>
+                <h2 class="section-title">Growing campus learning community</h2>
+                <p class="section-subtitle">Live totals updated directly from your SkillSwap workspace data.</p>
               </div>
+            </div>
+
+            <div class="stats-strip" id="landing-stats" aria-label="Platform statistics">
+              <!-- Populated dynamically by js/app.js -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Final Call-to-Action Section -->
+        <section class="cta-section">
+          <div class="container cta-inner">
+            <div class="cta-copy">
+              <h2 class="cta-title">Start trading skills with peers today</h2>
+              <p class="cta-subtitle">
+                Every student begins with 50 virtual SkillSwap credits. Send your first request or teach a session to
+                climb the community leaderboard.
+              </p>
+            </div>
+            <div class="cta-actions">
+              <button type="button" class="btn btn-on-blue btn-lg" data-action="enter-app" data-route="dashboard">
+                Open Your Dashboard
+              </button>
+              <button type="button" class="btn btn-outline-white btn-lg" data-action="enter-app" data-route="matches">
+                Find Matches
+              </button>
             </div>
           </div>
         </section>
       </main>
 
-      <!-- Quiet Footer -->
+      <!-- Clean Multi-Column EdTech Footer -->
       <footer class="site-footer">
-        <div class="container footer-inner">
-          <div class="footer-brand">
-            <span class="brand-wordmark">SkillSwap</span>
-            <p class="footer-copy">Teach What You Know. Learn What You Don't.</p>
+        <div class="container">
+          <div class="footer-grid">
+            <div class="footer-col-brand">
+              <button type="button" class="brand-lockup" data-action="go-landing">
+                <span class="brand-mark" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 7h11l-3.5-3.5"></path>
+                    <path d="M17 17H6l3.5 3.5"></path>
+                  </svg>
+                </span>
+                <span class="brand-wordmark">SkillSwap</span>
+              </button>
+              <p class="footer-tagline">
+                Teach What You Know. Learn What You Don't. A peer-to-peer student skill exchange built with HTML5, CSS3,
+                and Vanilla JavaScript.
+              </p>
+            </div>
+
+            <div class="footer-col">
+              <h3 class="footer-col-title">Discover</h3>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="explore">Explore Students</button>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="matches">Find Matches</button>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="leaderboard">Leaderboard</button>
+            </div>
+
+            <div class="footer-col">
+              <h3 class="footer-col-title">My Learning</h3>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="dashboard">Dashboard</button>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="requests">Exchange Requests</button>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="sessions">My Sessions</button>
+            </div>
+
+            <div class="footer-col">
+              <h3 class="footer-col-title">Account</h3>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="credits">Credits Ledger</button>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="passport">Skill Passport</button>
+              <button type="button" class="footer-link" data-action="enter-app" data-route="settings">Settings &amp; Storage</button>
+            </div>
           </div>
-          <div class="footer-links">
-            <button type="button" class="footer-link" data-action="enter-app" data-route="explore">Explore</button>
-            <button type="button" class="footer-link" data-action="enter-app" data-route="matches">Smart Matches</button>
-            <button type="button" class="footer-link" data-action="enter-app" data-route="leaderboard">Leaderboard</button>
-            <button type="button" class="footer-link" data-action="enter-app" data-route="settings">Settings</button>
+
+          <div class="footer-bottom">
+            <p class="footer-meta">SkillSwap Frontend Project · LocalStorage Demo Data · No backend required</p>
+            <p class="footer-meta">Active demo student: Atharva</p>
           </div>
-          <p class="footer-meta">Frontend project demo · Pure HTML, CSS &amp; Vanilla JS · LocalStorage persisted</p>
         </div>
       </footer>
     </div>
 
     <!-- ============================================================
-         AUTHENTICATED WORKSPACE SHELL (Dashboard & All App Views)
+         WORKSPACE VIEW (Dashboard, Explore, Matches, Learning, etc.)
          ============================================================ -->
     <div id="workspace-view" class="workspace-shell" hidden>
-      <!-- Sidebar Overlay for Mobile -->
-      <div class="sidebar-backdrop" id="sidebar-backdrop" data-action="close-sidebar" hidden></div>
-
-      <!-- Left Navigation Sidebar -->
-      <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
-        <div class="sidebar-header">
-          <button type="button" class="brand-wordmark sidebar-brand" data-action="go-landing">
-            SkillSwap
+      <!-- Clean Horizontal Sub-Navigation Bar (Coursera Workspace Tabs) -->
+      <nav class="workspace-subnav" aria-label="Workspace sections">
+        <div class="container subnav-inner">
+          <button type="button" class="subnav-link" data-route="dashboard">Dashboard</button>
+          <button type="button" class="subnav-link" data-route="explore">Explore Students</button>
+          <button type="button" class="subnav-link" data-route="matches">Find Matches</button>
+          <button type="button" class="subnav-link" data-route="requests">
+            <span>Requests</span>
+            <span class="subnav-count tabular-nums" id="subnav-pending-count" hidden>0</span>
           </button>
-          <button
-            type="button"
-            class="icon-btn mobile-only"
-            data-action="close-sidebar"
-            aria-label="Close navigation menu"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
+          <button type="button" class="subnav-link" data-route="sessions">My Sessions</button>
+          <button type="button" class="subnav-link" data-route="credits">Credits</button>
+          <button type="button" class="subnav-link" data-route="passport">Skill Passport</button>
+          <button type="button" class="subnav-link" data-route="leaderboard">Leaderboard</button>
+          <button type="button" class="subnav-link" data-route="profile">My Profile</button>
+          <button type="button" class="subnav-link" data-route="settings">Settings</button>
         </div>
+      </nav>
 
-        <nav class="sidebar-nav">
-          <button type="button" class="sidebar-link" data-route="dashboard">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-            </svg>
-            <span>Dashboard</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="explore">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <span>Explore Students</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="matches">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M16 3h5v5"></path>
-              <path d="M4 20L21 3"></path>
-              <path d="M21 16v5h-5"></path>
-              <path d="M15 15l6 6"></path>
-              <path d="M4 4l5 5"></path>
-            </svg>
-            <span>Find Matches</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="requests">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-            </svg>
-            <span>Exchange Requests</span>
-            <span class="nav-count tabular-nums" id="nav-pending-count" hidden>0</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="sessions">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            <span>My Sessions</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="credits">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2.5 5 1.5 5 4a2.5 2.5 0 0 1-5 0"></path>
-              <line x1="12" y1="6" x2="12" y2="18"></line>
-            </svg>
-            <span>Credits</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="passport">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="6"></circle>
-              <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"></path>
-            </svg>
-            <span>Skill Passport</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="leaderboard">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 20V10"></path>
-              <path d="M12 20V4"></path>
-              <path d="M6 20v-6"></path>
-            </svg>
-            <span>Leaderboard</span>
-          </button>
-
-          <div class="sidebar-divider"></div>
-
-          <button type="button" class="sidebar-link" data-route="profile">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>My Profile</span>
-          </button>
-
-          <button type="button" class="sidebar-link" data-route="settings">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-            <span>Settings</span>
-          </button>
-        </nav>
-
-        <!-- Current Demo User Summary in Sidebar Footer -->
-        <div class="sidebar-footer" id="sidebar-user-summary">
-          <!-- Populated by js/app.js -->
-        </div>
-      </aside>
-
-      <!-- Main Workspace Column -->
-      <div class="workspace-main">
-        <header class="workspace-topbar">
-          <div class="topbar-left">
-            <button
-              type="button"
-              class="icon-btn mobile-only"
-              data-action="open-sidebar"
-              aria-label="Open navigation menu"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="18" x2="21" y2="18"></line>
-              </svg>
-            </button>
-            <div class="topbar-breadcrumb">
-              <span class="breadcrumb-root">SkillSwap</span>
-              <span class="breadcrumb-sep" aria-hidden="true">/</span>
-              <span class="breadcrumb-current" id="topbar-page-title">Dashboard</span>
-            </div>
-          </div>
-
-          <div class="topbar-right">
-            <button
-              type="button"
-              class="topbar-credit-btn tabular-nums"
-              data-route="credits"
-              id="topbar-credit-balance"
-              title="View credit ledger"
-            >
-              50 credits
-            </button>
-
-            <button
-              type="button"
-              class="icon-btn notification-trigger"
-              data-action="open-notifications"
-              aria-label="Open notifications"
-              id="notifications-btn"
-            >
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-              </svg>
-              <span class="notification-count tabular-nums" id="notification-unread-count" hidden>0</span>
-            </button>
-
-            <button type="button" class="btn btn-primary btn-sm" data-route="matches">
-              Find Matches
-            </button>
-          </div>
-        </header>
-
-        <!-- Dynamic Page Container -->
-        <main id="main-content" class="workspace-content" tabindex="-1">
-          <!-- Rendered dynamically by js/app.js and feature modules -->
-        </main>
-      </div>
+      <!-- Main Dynamic Workspace Container -->
+      <main id="main-content" class="workspace-content container" tabindex="-1">
+        <!-- Rendered dynamically by js/app.js and feature modules -->
+      </main>
     </div>
 
     <!-- Custom Modal Container -->

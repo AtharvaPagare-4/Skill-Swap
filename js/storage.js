@@ -39,6 +39,14 @@ export function loadState() {
       return initial;
     }
 
+    // Normalize legacy root-relative image paths cached from older builds
+    // so avatars also resolve correctly on GitHub Pages subpaths.
+    parsed.students.forEach((student) => {
+      if (typeof student.avatar === "string" && student.avatar.startsWith("/src/assets/")) {
+        student.avatar = `.${student.avatar}`;
+      }
+    });
+
     return parsed;
   } catch (error) {
     console.warn("SkillSwap: Failed to read LocalStorage, loading defaults.", error);

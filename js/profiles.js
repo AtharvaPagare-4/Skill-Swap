@@ -110,44 +110,52 @@ export function renderExploreView(state, currentUser, filters) {
 
   const cardsHtml = results
     .map(({ student, match }) => {
+      const scoreBadgeClass = match.totalScore >= 80 ? "badge-green" : match.totalScore >= 50 ? "badge-blue" : "badge-grey";
       return `
         <article class="student-card">
-          <div class="student-card-header">
-            <div class="student-identity">
-              ${renderAvatar(student, "md")}
-              <div style="min-width: 0;">
-                <h3 class="student-name">${escapeHtml(student.name)}</h3>
-                <p class="student-course">${escapeHtml(student.course)} · ${escapeHtml(student.year)}</p>
+          <div class="student-card-banner"></div>
+          <div class="student-card-inner">
+            <div class="student-card-header">
+              <div class="student-identity">
+                ${renderAvatar(student, "md")}
+                <div style="min-width: 0;">
+                  <h3 class="student-name">${escapeHtml(student.name)}</h3>
+                  <p class="student-course">${escapeHtml(student.course)} · ${escapeHtml(student.year)}</p>
+                </div>
+              </div>
+              <span class="badge ${scoreBadgeClass} tabular-nums">${match.totalScore}% match</span>
+            </div>
+
+            <p class="student-bio">${escapeHtml(student.bio)}</p>
+
+            <div class="student-details">
+              <div class="detail-line">
+                <span class="detail-key">Skills offered</span>
+                <div class="badge-list">
+                  ${student.skillsTeach.map((s) => `<span class="badge badge-blue">${escapeHtml(s)}</span>`).join("")}
+                </div>
+              </div>
+              <div class="detail-line">
+                <span class="detail-key">Skills wanted</span>
+                <div class="badge-list">
+                  ${student.skillsLearn.map((s) => `<span class="badge badge-grey">${escapeHtml(s)}</span>`).join("")}
+                </div>
+              </div>
+              <div class="meta-inline" style="padding-top: 4px;">
+                <span>${escapeHtml(student.availability.join(", "))}</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="tabular-nums">${student.rating.toFixed(1)} rating</span>
               </div>
             </div>
-            <span class="score-figure">${match.totalScore}%</span>
-          </div>
 
-          <p class="student-bio">${escapeHtml(student.bio)}</p>
-
-          <div class="student-details">
-            <div class="detail-line">
-              <span class="detail-key">Teaches</span>
-              <span class="detail-val">${escapeHtml(student.skillsTeach.join(" · "))}</span>
+            <div class="student-card-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="view-profile" data-student-id="${escapeHtml(student.id)}">
+                View Profile
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" data-action="open-request" data-student-id="${escapeHtml(student.id)}">
+                Send Request
+              </button>
             </div>
-            <div class="detail-line">
-              <span class="detail-key">Wants to learn</span>
-              <span class="detail-val">${escapeHtml(student.skillsLearn.join(" · "))}</span>
-            </div>
-            <div class="meta-inline" style="padding-top: 4px;">
-              <span>${escapeHtml(student.availability.join(", "))}</span>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="tabular-nums">${student.rating.toFixed(1)} rating</span>
-            </div>
-          </div>
-
-          <div class="student-card-actions">
-            <button type="button" class="btn btn-secondary btn-sm" data-action="view-profile" data-student-id="${escapeHtml(student.id)}">
-              View Profile
-            </button>
-            <button type="button" class="btn btn-primary btn-sm" data-action="open-request" data-student-id="${escapeHtml(student.id)}">
-              Send Request
-            </button>
           </div>
         </article>
       `;
@@ -166,14 +174,20 @@ export function renderExploreView(state, currentUser, filters) {
     </div>
 
     <div class="filter-toolbar" role="search">
-      <input
-        type="search"
-        id="explore-search"
-        class="form-control"
-        placeholder="Search by name or skill..."
-        value="${escapeHtml(filters.search)}"
-        aria-label="Search students by name or skill"
-      />
+      <div class="search-input-wrap">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="search"
+          id="explore-search"
+          class="form-control"
+          placeholder="Search by name or skill..."
+          value="${escapeHtml(filters.search)}"
+          aria-label="Search students by name or skill"
+        />
+      </div>
 
       <select id="explore-offered" class="form-control" aria-label="Filter by skill offered">
         <option value="">All skills offered</option>
@@ -235,20 +249,16 @@ export function renderMatchesView(state, currentUser, filterType = "all") {
   const cardsHtml = filtered
     .map((item) => {
       const { candidate } = item;
-      const teachText = item.youCanTeachThem.length
-        ? item.youCanTeachThem.join(", ")
-        : "No direct overlap";
-      const learnText = item.theyCanTeachYou.length
-        ? item.theyCanTeachYou.join(", ")
-        : "No direct overlap";
+      const isHighMatch = item.totalScore >= 80;
+      const matchBadgeClass = item.isMutual ? "badge-green" : item.isOneWay ? "badge-blue" : "badge-grey";
 
       return `
         <article class="match-card">
           <div class="match-student">
             ${renderAvatar(candidate, "lg")}
             <div style="min-width: 0;">
-              <div class="match-score-large">${item.totalScore}%</div>
-              <div class="match-score-sub">${escapeHtml(item.matchType)}</div>
+              <div class="match-score-large ${isHighMatch ? "is-high" : ""}">${item.totalScore}%</div>
+              <span class="badge ${matchBadgeClass}" style="margin-top: 6px;">${escapeHtml(item.matchType)}</span>
               <h3 class="student-name" style="margin-top: 8px;">${escapeHtml(candidate.name)}</h3>
               <p class="student-course">${escapeHtml(candidate.year)} · ${escapeHtml(candidate.learningMode)}</p>
             </div>
@@ -258,17 +268,29 @@ export function renderMatchesView(state, currentUser, filterType = "all") {
             <div class="match-directions">
               <div class="detail-line">
                 <span class="detail-key">You can teach them (+${item.teachScore} pts)</span>
-                <span class="detail-val">${escapeHtml(teachText)}</span>
+                <div class="badge-list">
+                  ${
+                    item.youCanTeachThem.length
+                      ? item.youCanTeachThem.map((s) => `<span class="badge badge-blue">${escapeHtml(s)}</span>`).join("")
+                      : `<span class="badge badge-grey">No direct overlap</span>`
+                  }
+                </div>
               </div>
               <div class="detail-line">
                 <span class="detail-key">They can teach you (+${item.learnScore} pts)</span>
-                <span class="detail-val">${escapeHtml(learnText)}</span>
+                <div class="badge-list">
+                  ${
+                    item.theyCanTeachYou.length
+                      ? item.theyCanTeachYou.map((s) => `<span class="badge badge-green">${escapeHtml(s)}</span>`).join("")
+                      : `<span class="badge badge-grey">No direct overlap</span>`
+                  }
+                </div>
               </div>
             </div>
 
             <div class="match-bar-row">
               <div class="progress-track" style="flex: 1;">
-                <div class="progress-fill ${item.totalScore >= 80 ? "is-success" : ""}" style="width: ${item.totalScore}%;"></div>
+                <div class="progress-fill ${isHighMatch ? "is-success" : ""}" style="width: ${item.totalScore}%;"></div>
               </div>
               <span class="tabular-nums">Skills ${item.skillScore}/80 · Time ${item.availabilityScore}/20</span>
             </div>
@@ -470,19 +492,39 @@ export function renderProfileView(state, currentUser, studentId) {
           <div class="skill-summary-rows">
             <div class="skill-summary-row">
               <div class="skill-summary-label">Skills offered to teach</div>
-              <div class="skill-summary-list">${escapeHtml(student.skillsTeach.join(" · ") || "None listed yet")}</div>
+              <div class="badge-list">
+                ${
+                  student.skillsTeach.length
+                    ? student.skillsTeach.map((s) => `<span class="badge badge-blue">${escapeHtml(s)}</span>`).join("")
+                    : `<span class="badge badge-grey">None listed yet</span>`
+                }
+              </div>
             </div>
             <div class="skill-summary-row">
               <div class="skill-summary-label">Skills wanted to learn</div>
-              <div class="skill-summary-list">${escapeHtml(student.skillsLearn.join(" · ") || "None listed yet")}</div>
+              <div class="badge-list">
+                ${
+                  student.skillsLearn.length
+                    ? student.skillsLearn.map((s) => `<span class="badge badge-grey">${escapeHtml(s)}</span>`).join("")
+                    : `<span class="badge badge-grey">None listed yet</span>`
+                }
+              </div>
             </div>
             <div class="skill-summary-row">
               <div class="skill-summary-label">Skill categories</div>
-              <div class="skill-summary-list">${escapeHtml(categories.join(" · ") || "General")}</div>
+              <div class="badge-list">
+                ${(categories.length ? categories : ["General"]).map((c) => `<span class="badge badge-grey">${escapeHtml(c)}</span>`).join("")}
+              </div>
             </div>
             <div class="skill-summary-row">
               <div class="skill-summary-label">Preferred availability</div>
-              <div class="skill-summary-list">${escapeHtml(student.availability.join(" · ") || "Not specified")}</div>
+              <div class="badge-list">
+                ${
+                  student.availability.length
+                    ? student.availability.map((a) => `<span class="badge badge-green">${escapeHtml(a)}</span>`).join("")
+                    : `<span class="badge badge-grey">Not specified</span>`
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -505,7 +547,7 @@ export function renderProfileView(state, currentUser, studentId) {
               <div class="panel">
                 <div class="panel-header">
                   <h2 class="panel-title">Compatibility with you</h2>
-                  <span class="score-figure" style="font-size: 1.25rem;">${match.totalScore}%</span>
+                  <span class="badge ${match.totalScore >= 80 ? "badge-green" : "badge-blue"} tabular-nums" style="font-size: 0.9rem; padding: 4px 10px;">${match.totalScore}% match</span>
                 </div>
                 <div class="progress-track" style="margin-bottom: 12px;">
                   <div class="progress-fill ${match.totalScore >= 80 ? "is-success" : ""}" style="width: ${match.totalScore}%;"></div>
@@ -864,7 +906,7 @@ export function renderPassportView(currentUser) {
         .map(
           (badge) => `
             <article class="badge-card ${badge.earned ? "" : "is-locked"}">
-              <span class="badge-status ${badge.earned ? "is-earned" : "is-locked"}">
+              <span class="badge ${badge.earned ? "badge-green" : "badge-grey"}">
                 ${badge.earned ? "Earned" : "Locked"}
               </span>
               <h3 class="badge-title">${escapeHtml(badge.title)}</h3>
@@ -904,7 +946,7 @@ export function renderLeaderboardView(state, currentUser) {
         .map(
           (student, index) => `
             <article class="podium-card ${index === 0 ? "is-first" : ""}">
-              <span class="podium-rank">Rank #${index + 1}</span>
+              <span class="badge ${index === 0 ? "badge-blue" : "badge-grey"} tabular-nums">Rank #${index + 1}</span>
               <div class="list-row-main">
                 ${renderAvatar(student, "md")}
                 <div class="list-row-text">

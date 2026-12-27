@@ -338,14 +338,14 @@ export function renderSessionsView(state, currentUser, activeTab = "upcoming") {
                 <p class="student-course">${isTeacher ? "You are teaching" : "You are learning"} · ${escapeHtml(ses.mode)}</p>
               </div>
             </div>
-            <span class="status-label ${ses.status === "Completed" ? "status-completed" : "status-upcoming"}">
+            <span class="badge ${ses.status === "Completed" ? "badge-green" : "badge-blue"}">
               ${escapeHtml(ses.status)}
             </span>
           </div>
 
           <div class="student-details">
             <div class="meta-inline">
-              <strong style="color: var(--color-text);">${escapeHtml(ses.skillTaught)}</strong>
+              <span class="badge badge-blue">${escapeHtml(ses.skillTaught)}</span>
               <span class="meta-sep">·</span>
               <span class="tabular-nums">${escapeHtml(formatShortDate(ses.date))} at ${escapeHtml(formatTime(ses.time))}</span>
             </div>
